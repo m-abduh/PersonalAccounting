@@ -156,12 +156,18 @@ export function liabilityBalance(name: string) {
   const liab = liabilities.find((l) => l.name === name);
   if (!liab) return 0;
   const repaid = transactions
-    .filter((t) => t.category === "Loan Repayment")
+    .filter((t) => t.category === "Loan Repayment" && name === "Personal Loan")
     .reduce((s, t) => s + Math.abs(t.amount), 0);
   return Math.max(0, liab.outstanding - repaid);
 }
 
 export const cashFlowBars = [
+  { month: "Jan", income: 0, expense: 0 },
+  { month: "Feb", income: 0, expense: 0 },
+  { month: "Mar", income: 0, expense: 0 },
+  { month: "Apr", income: 0, expense: 0 },
+  { month: "May", income: 0, expense: 0 },
+  { month: "Jun", income: 0, expense: 0 },
   { month: "Jul", income: 0, expense: 0 },
   { month: "Aug", income: 0, expense: 0 },
   { month: "Sep", income: 0, expense: 0 },
@@ -180,10 +186,16 @@ export function spentByCategory(category: string) {
     .reduce((s, t) => s + Math.abs(t.amount), 0);
 }
 
+export function incomeByCategory(category: string) {
+  return transactions
+    .filter((t) => t.type === "Income" && t.category === category)
+    .reduce((s, t) => s + t.amount, 0);
+}
+
 export function openingEquity() {
   const openingCashBank = accounts.reduce((s, a) => s + a.opening, 0);
   const openingFixed = totalFixedAssets();
-  const openingLiab = totalLiabilities();
+  const openingLiab = liabilities.reduce((s, l) => s + l.outstanding, 0);
   return openingCashBank + openingFixed - openingLiab;
 }
 
@@ -237,8 +249,8 @@ export const coaAccounts = [
   { code: "2002", name: "Credit Card Payable", type: "Liability", normal: "Credit", balance: liabilityBalance("Credit Card"), status: "Active" },
   { code: "3001", name: "Opening Equity", type: "Equity", normal: "Credit", balance: openingEquity(), status: "Active" },
   { code: "3002", name: "Retained Earnings", type: "Equity", normal: "Credit", balance: netIncome(), status: "Active" },
-  { code: "4001", name: "Salary Income", type: "Income", normal: "Credit", balance: spentByCategory("Salary"), status: "Active" },
-  { code: "4002", name: "Freelance Income", type: "Income", normal: "Credit", balance: spentByCategory("Freelance"), status: "Active" },
+  { code: "4001", name: "Salary Income", type: "Income", normal: "Credit", balance: incomeByCategory("Salary"), status: "Active" },
+  { code: "4002", name: "Freelance Income", type: "Income", normal: "Credit", balance: incomeByCategory("Freelance"), status: "Active" },
   { code: "5001", name: "Food Expense", type: "Expense", normal: "Debit", balance: spentByCategory("Food"), status: "Active" },
   { code: "5002", name: "Transport Expense", type: "Expense", normal: "Debit", balance: spentByCategory("Transport"), status: "Active" },
   { code: "5003", name: "Utilities Expense", type: "Expense", normal: "Debit", balance: spentByCategory("Utilities"), status: "Active" },
@@ -278,21 +290,22 @@ export const ledgerRows = transactions
   }));
 
 export const trialBalance = [
-  { account: "Cash", debit: accountBalance("Cash"), credit: 0 },
-  { account: "Bank - BCA", debit: accountBalance("BCA"), credit: 0 },
-  { account: "Bank - Mandiri", debit: accountBalance("Mandiri"), credit: 0 },
-  { account: "E-Wallet - GoPay", debit: accountBalance("GoPay"), credit: 0 },
-  { account: "Personal Loan", debit: 0, credit: liabilities[0].outstanding },
-  { account: "Credit Card Payable", debit: 0, credit: liabilities[1].outstanding },
-  { account: "Opening Equity", debit: 0, credit: openingEquity() },
-  { account: "Retained Earnings", debit: 0, credit: netIncome() },
-  { account: "Salary Income", debit: 0, credit: spentByCategory("Salary") },
-  { account: "Freelance Income", debit: 0, credit: spentByCategory("Freelance") },
-  { account: "Food Expense", debit: spentByCategory("Food"), credit: 0 },
-  { account: "Transport Expense", debit: spentByCategory("Transport"), credit: 0 },
-  { account: "Utilities Expense", debit: spentByCategory("Utilities"), credit: 0 },
-  { account: "Entertainment Expense", debit: spentByCategory("Entertainment"), credit: 0 },
-];
+  { account: "Cash (1001)", debit: accountBalance("Cash"), credit: 0 },
+  { account: "Bank - BCA (1002)", debit: accountBalance("BCA"), credit: 0 },
+  { account: "Bank - Mandiri (1003)", debit: accountBalance("Mandiri"), credit: 0 },
+  { account: "E-Wallet - GoPay (1004)", debit: accountBalance("GoPay"), credit: 0 },
+  { account: "Property (1201)", debit: fixedAssets.find((a) => a.name === "Property")?.value ?? 0, credit: 0 },
+  { account: "Vehicle (1202)", debit: fixedAssets.find((a) => a.name === "Vehicle")?.value ?? 0, credit: 0 },
+  { account: "Personal Loan (2001)", debit: 0, credit: liabilityBalance("Personal Loan") },
+  { account: "Credit Card Payable (2002)", debit: 0, credit: liabilityBalance("Credit Card") },
+  { account: "Owner Capital (3001)", debit: 0, credit: openingEquity() },
+  { account: "Salary Income (4001)", debit: 0, credit: incomeByCategory("Salary") },
+  { account: "Freelance Income (4002)", debit: 0, credit: incomeByCategory("Freelance") },
+  { account: "Food Expense (5001)", debit: spentByCategory("Food"), credit: 0 },
+  { account: "Transport Expense (5002)", debit: spentByCategory("Transport"), credit: 0 },
+  { account: "Utilities Expense (5003)", debit: spentByCategory("Utilities"), credit: 0 },
+  { account: "Entertainment Expense (5004)", debit: spentByCategory("Entertainment"), credit: 0 },
+].filter((r) => r.debit !== 0 || r.credit !== 0);
 
 export const incomeStatement = {
   income: [

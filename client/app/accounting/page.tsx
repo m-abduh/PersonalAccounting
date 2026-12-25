@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { coaAccounts, journalEntries, ledgerRows, trialBalance } from "@/components/data";
+import { coaAccounts, journalEntries, ledgerRows, trialBalance, accountBalance } from "@/components/data";
 import { formatIDR } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, StatusDot, Button, TabNav } from "@/components/ui";
@@ -17,6 +17,7 @@ const typeTone = { Asset: "info", Liability: "warning", Equity: "neutral", Incom
 export default function AccountingPage() {
   const { m, locale } = useLocale();
   const [active, setActive] = useState<TabKey>("coa");
+  const [ledgerAccount, setLedgerAccount] = useState("BCA");
   const tabs = [
     { key: "coa" as const, label: m.accounting.chartOfAccounts, meta: `${coaAccounts.length} ${locale === "id" ? "akun" : "accounts"}`, icon: <IconListTree size={16} stroke={1.8} /> },
     { key: "journals" as const, label: m.accounting.journalEntries, meta: m.accounting.recent, icon: <IconNotebook size={16} stroke={1.8} /> },
@@ -90,27 +91,46 @@ export default function AccountingPage() {
               </div>
             </div>
           </div>
-          <TableWrap>
-            <Table minWidth="min-w-[680px]">
-              <TableHead><tr><Th>{m.accounting.ref}</Th><Th>{m.common.account}</Th><Th align="right">{m.accounting.debit}</Th><Th align="right">{m.accounting.credit}</Th></tr></TableHead>
-              <TableBody>
-                {journalEntries.map((j, i) => (
-                  <tr key={`${j.id}-${i}`} className="hover:bg-slate-50/70">
-                    <Td>
-                      <p className="font-mono text-xs text-slate-500 md:text-sm">{j.id}</p>
-                      <p className="mt-0.5 text-xs text-slate-400 md:text-sm">{j.date}</p>
-                    </Td>
-                    <Td>
-                      <p className="font-medium text-slate-900">{j.account}</p>
-                      <p className="mt-0.5 text-xs text-slate-400 md:text-sm">{j.description}</p>
-                    </Td>
-                    <Td align="right" className="text-slate-700">{j.debit ? formatIDR(j.debit) : <span className="text-slate-300">-</span>}</Td>
-                    <Td align="right" className="text-slate-700">{j.credit ? formatIDR(j.credit) : <span className="text-slate-300">-</span>}</Td>
-                  </tr>
-                ))}
-              </TableBody>
-            </Table>
-          </TableWrap>
+          <div className="divide-y divide-slate-100">
+            {Array.from(new Set(journalEntries.map((j) => j.id))).map((id) => {
+              const lines = journalEntries.filter((j) => j.id === id);
+              const first = lines[0];
+              const debitLine = lines.find((l) => l.debit > 0);
+              const creditLine = lines.find((l) => l.credit > 0);
+              const amount = debitLine?.debit ?? creditLine?.credit ?? 0;
+              return (
+                <div key={id} className="px-5 py-3 hover:bg-slate-50/60">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-mono text-xs text-slate-400 md:text-sm">{first.id}</span>
+                        <span className="text-xs text-slate-300">·</span>
+                        <span className="text-xs text-slate-500 md:text-sm">{first.date}</span>
+                        <span className="hidden text-xs text-slate-300 sm:inline">·</span>
+                        <span className="min-w-0 truncate text-xs font-medium text-slate-900 md:text-sm">{first.description}</span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-50 px-2 py-0.5 ring-1 ring-inset ring-rose-100">
+                          <span className="font-semibold text-rose-600">{m.accounting.credit}</span>
+                          <span className="font-medium text-rose-800">{creditLine?.account ?? "-"}</span>
+                          <span className="tabular-nums text-rose-700">{formatIDR(creditLine?.credit ?? amount)}</span>
+                        </span>
+                        <span className="text-slate-400">→</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 ring-1 ring-inset ring-emerald-100">
+                          <span className="font-semibold text-emerald-600">{m.accounting.debit}</span>
+                          <span className="font-medium text-emerald-800">{debitLine?.account ?? "-"}</span>
+                          <span className="tabular-nums text-emerald-700">{formatIDR(debitLine?.debit ?? amount)}</span>
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                      <Badge tone="success">{first.status}</Badge>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </Card>
       ) : null}
 
@@ -123,8 +143,13 @@ export default function AccountingPage() {
                 <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.accounting.accountMovements}</p>
               </div>
               <div className="flex items-center gap-2">
-                <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600"><option>{m.accounting.bankBca}</option><option>{m.accounting.cashAccount}</option><option>{m.accounting.salaryIncome}</option></select>
-                <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600"><option>December 2026</option><option>November 2026</option></select>
+                <select value={ledgerAccount} onChange={(e) => setLedgerAccount(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600">
+                  <option value="BCA">{m.accounting.bankBca} ({formatIDR(accountBalance("BCA"))})</option>
+                  <option value="Cash">{m.accounting.cashAccount} ({formatIDR(accountBalance("Cash"))})</option>
+                  <option value="Mandiri">Bank - Mandiri (1003) ({formatIDR(accountBalance("Mandiri"))})</option>
+                  <option value="GoPay">E-Wallet - GoPay (1004) ({formatIDR(accountBalance("GoPay"))})</option>
+                </select>
+                <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600"><option>{m.accounting.december2026}</option><option>{m.accounting.november2026}</option></select>
               </div>
             </div>
           </div>
@@ -155,7 +180,7 @@ export default function AccountingPage() {
           <CardHeader
             title={m.accounting.trialBalance}
             subtitle={m.accounting.trialBalanceSubtitle}
-            action={<span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100 md:text-sm">{m.accounting.balanced}</span>}
+            action={<Badge tone={totalDebit === totalCredit ? "success" : "danger"}>{totalDebit === totalCredit ? m.accounting.balanced : m.accounting.unbalanced}</Badge>}
           />
           <TableWrap>
             <Table minWidth="min-w-[680px]">

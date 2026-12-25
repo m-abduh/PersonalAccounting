@@ -1,4 +1,4 @@
-import type { Locale } from "./locales";
+import { defaultLocale, type Locale } from "./locales";
 
 export type Messages = {
   app: { name: string; workspace: string };

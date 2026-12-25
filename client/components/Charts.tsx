@@ -8,23 +8,39 @@ import { useLocale } from "@/lib/i18n";
 
 const axis = { fontSize: 12, fill: "#64748b" };
 
-export function IncomeExpenseChart() {
+export type ChartRange = "1m" | "3m" | "6m" | "1y";
+
+function rangeMonths(range: ChartRange) {
+  return range === "1m" ? 1 : range === "3m" ? 3 : range === "6m" ? 6 : 12;
+}
+
+export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
   const { m } = useLocale();
+  const data = cashFlowBars.slice(-rangeMonths(range));
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={cashFlowBars} barGap={6} barCategoryGap="18%">
+        <AreaChart data={data} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
+          <defs>
+            <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0f766e" stopOpacity={0.25} />
+              <stop offset="100%" stopColor="#0f766e" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="expenseFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" vertical={false} />
           <XAxis dataKey="month" tickLine={false} axisLine={false} tick={axis} />
           <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => `${v} jt`} width={42} />
           <Tooltip
-            cursor={{ fill: "#f8fafc" }}
             contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
             formatter={(value, name) => [`Rp ${Number(value ?? 0)} jt`, name === "income" ? m.common.income : m.common.expense]}
           />
-          <Bar dataKey="income" name="income" fill="#0f766e" radius={[6, 6, 0, 0]} maxBarSize={34} />
-          <Bar dataKey="expense" name="expense" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={34} />
-        </BarChart>
+          <Area type="monotone" dataKey="income" name="income" stroke="#0f766e" strokeWidth={2.5} fill="url(#incomeFill)" dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }} activeDot={{ r: 5 }} />
+          <Area type="monotone" dataKey="expense" name="expense" stroke="#94a3b8" strokeWidth={2} fill="url(#expenseFill)" dot={{ r: 3, fill: "#94a3b8", strokeWidth: 0 }} activeDot={{ r: 5 }} />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );

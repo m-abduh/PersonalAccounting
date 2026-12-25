@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { IncomeExpenseChart, ExpenseDonutChart } from "@/components/Charts";
+import { IncomeExpenseChart, ExpenseDonutChart, type ChartRange } from "@/components/Charts";
 import { recentTransactions, upcomingPayments, totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome, totalIncome, totalExpense } from "@/components/data";
 import { formatIDR } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
@@ -12,7 +13,8 @@ import { IconWallet, IconTrendingUp, IconTrendingDown, IconCash } from "@tabler/
 import { useLocale, format } from "@/lib/i18n";
 
 export default function DashboardPage() {
-  const { m } = useLocale();
+  const { m, locale } = useLocale();
+  const [range, setRange] = useState<ChartRange>("1m");
   const income = totalIncome();
   const expense = totalExpense();
   const net = netIncome();
@@ -57,14 +59,26 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h2 className="text-base font-semibold sm:text-lg text-slate-900">{m.dashboard.incomeVsExpenses}</h2>
-              <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.last6Months}</p>
+              <p className="mt-1 text-xs md:text-sm text-slate-500">{range === "1m" ? (locale === "id" ? "1 bulan terakhir" : "Last 1 month") : range === "3m" ? (locale === "id" ? "3 bulan terakhir" : "Last 3 months") : range === "6m" ? (locale === "id" ? "6 bulan terakhir" : "Last 6 months") : (locale === "id" ? "1 tahun terakhir" : "Last 1 year")}</p>
             </div>
-            <div className="flex items-center gap-4 text-xs md:text-sm text-slate-500">
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-teal-600" />{m.dashboard.incomeLabel}</span>
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />{m.dashboard.expensesLabel}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs md:text-sm">
+                {([
+                  { key: "1m", label: locale === "id" ? "1B" : "1M" },
+                  { key: "3m", label: locale === "id" ? "3B" : "3M" },
+                  { key: "6m", label: locale === "id" ? "6B" : "6M" },
+                  { key: "1y", label: locale === "id" ? "1T" : "1Y" },
+                ] as const).map((opt) => (
+                  <button key={opt.key} type="button" onClick={() => setRange(opt.key)} className={`rounded-md px-2.5 py-1 font-medium transition ${range === opt.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{opt.label}</button>
+                ))}
+              </div>
+              <div className="flex items-center gap-4 text-xs md:text-sm text-slate-500">
+                <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-teal-600" />{m.dashboard.incomeLabel}</span>
+                <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />{m.dashboard.expensesLabel}</span>
+              </div>
             </div>
           </div>
-          <div className="mt-6"><IncomeExpenseChart /></div>
+          <div className="mt-6"><IncomeExpenseChart range={range} /></div>
           <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 text-xs md:text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span>{m.dashboard.valuesInMillions}</span>
             <span>{m.dashboard.netThisMonth} <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}Rp {Math.floor(netIncome() / 1000000)} jt</span></span>

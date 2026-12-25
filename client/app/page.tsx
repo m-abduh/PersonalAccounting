@@ -1,153 +1,111 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
-import { StatCard } from "@/components/StatCard";
-import { IncomeExpenseChart, ExpenseDonutChart, type ChartRange } from "@/components/Charts";
-import { recentTransactions, upcomingPayments, totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome, totalIncome, totalExpense } from "@/components/data";
-import { formatIDR } from "@/components/format";
-import { AIAdvisor } from "@/components/AIAdvisor";
-import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, PageHeader } from "@/components/ui";
-import { IconWallet, IconTrendingUp, IconTrendingDown, IconCash } from "@tabler/icons-react";
-import { useLocale, format } from "@/lib/i18n";
+import { MarketingHeader } from "@/components/MarketingHeader";
+import { useLocale } from "@/lib/i18n";
+import { IconChartPie2, IconReportAnalytics, IconSparkles, IconArrowRight, IconCheck } from "@tabler/icons-react";
 
-export default function DashboardPage() {
-  const { m, locale } = useLocale();
-  const [range, setRange] = useState<ChartRange>("1m");
-  const income = totalIncome();
-  const expense = totalExpense();
-  const net = netIncome();
-  const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
-  const cashCoverage = totalLiabilities() > 0 ? (totalCashBank() / totalLiabilities()).toFixed(1) : "∞";
+export default function LandingPage() {
+  const { m } = useLocale();
+  const features = [
+    { icon: IconChartPie2, title: m.marketing.feature1Title, body: m.marketing.feature1Body },
+    { icon: IconReportAnalytics, title: m.marketing.feature2Title, body: m.marketing.feature2Body },
+    { icon: IconSparkles, title: m.marketing.feature3Title, body: m.marketing.feature3Body },
+  ];
+  const plans = [
+    { name: m.marketing.plan3, price: "$18", period: m.marketing.per3Months, note: m.marketing.billed3Months, desc: m.marketing.plan3Desc, popular: false },
+    { name: m.marketing.plan6, price: "$30", period: m.marketing.per6Months, note: m.marketing.billed6Months, desc: m.marketing.plan6Desc, popular: false },
+    { name: m.marketing.planYear, price: "$60", period: m.marketing.perYear, note: m.marketing.billedYearly, desc: m.marketing.planYearDesc, popular: true, badge: m.marketing.savePercent },
+  ];
+  const bullets = [m.marketing.feature1Title, m.marketing.feature2Title, m.marketing.feature3Title, m.marketing.allFeatures];
 
   return (
-    <AppShell active="/" title={m.dashboard.title} subtitle={m.dashboard.subtitle}>
-      <PageHeader
-        eyebrow={m.common.overview}
-        title={format(m.common.goodMorning, { name: "Ibrahim" })}
-        action={
-          <div className="flex items-center gap-2">
-            <label className="text-xs md:text-sm font-medium text-slate-500">{m.common.period}</label>
-            <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-700 shadow-sm">
-              <option>December 2026</option>
-              <option>November 2026</option>
-              <option>October 2026</option>
-            </select>
+    <div className="min-h-screen bg-[#F7F8FA] text-slate-900">
+      <MarketingHeader />
+
+      <section className="mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700 md:text-sm">{m.app.name}</p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">{m.marketing.heroTitle}</h1>
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{m.marketing.heroBody}</p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/register" className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-3 text-sm font-medium text-white hover:bg-teal-800 sm:w-auto">
+              {m.marketing.getStarted} <IconArrowRight size={16} stroke={1.8} />
+            </Link>
+            <Link href="/plan" className="inline-flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto">
+              {m.marketing.pricing}
+            </Link>
           </div>
-        }
-      />
+        </div>
 
-      <AIAdvisor
-        summary={`Cash flow this month is positive ${formatIDR(net)}. You are keeping ${savingsRate}% of income — keep this pace while monitoring upcoming obligations.`}
-        insights={[
-          { label: "Savings rate", value: `${savingsRate}%`, tone: savingsRate >= 20 ? "good" : "warn" },
-          { label: "Cash cover", value: `${cashCoverage}x liabilities`, tone: Number(cashCoverage) >= 1 ? "good" : "warn" },
-          { label: "Net this month", value: `${net >= 0 ? "+" : ""}${formatIDR(net)}`, tone: net >= 0 ? "good" : "warn" },
-        ]}
-      />
-
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.dashboard.netWorth} value={formatIDR(netWorth())} note={m.dashboard.assetsMinusLiabilities} tone="neutral" icon={IconWallet} />
-        <StatCard label={m.dashboard.totalAssets} value={formatIDR(totalAssets())} note={m.dashboard.thisMonth} tone="positive" icon={IconTrendingUp} />
-        <StatCard label={m.dashboard.totalLiabilities} value={formatIDR(totalLiabilities())} note={format(m.dashboard.activeObligations, { count: 2 })} tone="negative" valueTone="negative" icon={IconTrendingDown} />
-        <StatCard label={m.dashboard.availableCash} value={formatIDR(totalCashBank())} note={m.dashboard.cashBankAccounts} tone="neutral" valueTone="teal" icon={IconCash} />
+        <div id="features" className="mt-20 grid gap-6 md:grid-cols-3">
+          {features.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div key={f.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
+                  <Icon size={20} stroke={1.8} />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-slate-900">{f.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{f.body}</p>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-3">
-        <Card className="min-w-0 p-5 xl:col-span-2">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold sm:text-lg text-slate-900">{m.dashboard.incomeVsExpenses}</h2>
-              <p className="mt-1 text-xs md:text-sm text-slate-500">{range === "1m" ? (locale === "id" ? "1 bulan terakhir" : "Last 1 month") : range === "3m" ? (locale === "id" ? "3 bulan terakhir" : "Last 3 months") : range === "6m" ? (locale === "id" ? "6 bulan terakhir" : "Last 6 months") : (locale === "id" ? "1 tahun terakhir" : "Last 1 year")}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs md:text-sm">
-                {([
-                  { key: "1m", label: locale === "id" ? "1B" : "1M" },
-                  { key: "3m", label: locale === "id" ? "3B" : "3M" },
-                  { key: "6m", label: locale === "id" ? "6B" : "6M" },
-                  { key: "1y", label: locale === "id" ? "1T" : "1Y" },
-                ] as const).map((opt) => (
-                  <button key={opt.key} type="button" onClick={() => setRange(opt.key)} className={`rounded-md px-2.5 py-1 font-medium transition ${range === opt.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{opt.label}</button>
-                ))}
-              </div>
-              <div className="flex items-center gap-4 text-xs md:text-sm text-slate-500">
-                <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-teal-600" />{m.dashboard.incomeLabel}</span>
-                <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />{m.dashboard.expensesLabel}</span>
-              </div>
-            </div>
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700 md:text-sm">{m.marketing.pricing}</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{m.marketing.pricingTitle}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{m.marketing.pricingBody}</p>
           </div>
-          <div className="mt-6"><IncomeExpenseChart range={range} /></div>
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 text-xs md:text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <span>{m.dashboard.valuesInMillions}</span>
-            <span>{m.dashboard.netThisMonth} <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}Rp {Math.floor(netIncome() / 1000000)} jt</span></span>
-          </div>
-        </Card>
-        <ExpenseDonutChart />
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-3">
-        <Card className="min-w-0 xl:col-span-2">
-          <CardHeader
-            title={m.dashboard.recentTransactions}
-            subtitle={m.dashboard.latestPosted}
-            action={<Link href="/transactions" className="text-xs md:text-sm font-medium text-teal-700 hover:text-teal-800">{m.common.viewAll}</Link>}
-          />
-          <TableWrap>
-            <Table minWidth="min-w-[640px]">
-              <TableHead>
-                <tr>
-                  <Th>{m.common.date}</Th><Th>{m.common.description}</Th><Th>{m.common.category}</Th><Th>{m.common.account}</Th><Th align="right">{m.common.amount}</Th>
-                </tr>
-              </TableHead>
-              <TableBody>
-                {recentTransactions.map((t, i) => (
-                  <tr key={`${t.date}-${i}`} className="hover:bg-slate-50/70">
-                    <Td className="whitespace-nowrap text-slate-600">{t.date}</Td>
-                    <Td>
-                      <p className="font-medium text-slate-900">{t.description}</p>
-                      <p className="mt-0.5 text-xs md:text-sm text-slate-400">{t.type}</p>
-                    </Td>
-                    <Td className="whitespace-nowrap text-slate-600">{t.category}</Td>
-                    <Td className="whitespace-nowrap text-slate-600">{t.account}</Td>
-                    <Td align="right" className={`font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                      {t.amount >= 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
-                    </Td>
-                  </tr>
-                ))}
-              </TableBody>
-            </Table>
-          </TableWrap>
-        </Card>
-
-        <Card className="min-w-0 p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold sm:text-lg text-slate-900">{m.dashboard.upcomingPayments}</h2>
-              <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.scheduledObligations}</p>
-            </div>
-          </div>
-          <div className="mt-5 space-y-4">
-            {upcomingPayments.map((p) => (
-              <div key={p.name} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
-                <div className="min-w-0">
-                  <p className="text-xs md:text-sm font-medium text-slate-900">{p.name}</p>
-                  <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.due} {p.due}</p>
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {plans.map((p) => (
+              <div key={p.name} className={`relative rounded-2xl border bg-white p-6 shadow-sm ${p.popular ? "border-teal-300 ring-1 ring-teal-200" : "border-slate-200"}`}>
+                {p.popular ? (
+                  <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-teal-700 px-3 py-1 text-[11px] font-semibold text-white">{m.marketing.mostPopular}</span>
+                ) : null}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{p.name}</p>
+                    <p className="mt-1 text-xs text-slate-500 md:text-sm">{p.note}</p>
+                  </div>
+                  {p.badge ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">{p.badge}</span> : null}
                 </div>
-                <div className="shrink-0 text-right">
-                  <p className="whitespace-nowrap text-xs md:text-sm font-semibold text-slate-900">{p.amount}</p>
-                  <p className={`mt-1 text-xs md:text-sm font-medium ${p.status === "Due soon" ? "text-amber-600" : "text-slate-500"}`}>{p.status === "Due soon" ? m.dashboard.dueSoon : p.status === "Scheduled" ? m.dashboard.scheduled : p.status}</p>
+                <div className="mt-5 flex items-baseline gap-1">
+                  <span className="text-3xl font-semibold tracking-tight text-slate-900">{p.price}</span>
+                  <span className="text-sm text-slate-500">{p.period}</span>
                 </div>
+                <p className="mt-3 text-sm leading-6 text-slate-600">{p.desc}</p>
+                <ul className="mt-5 space-y-2.5">
+                  {bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2 text-sm text-slate-600">
+                      <IconCheck size={16} stroke={1.8} className="mt-0.5 shrink-0 text-teal-600" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/register" className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition ${p.popular ? "bg-teal-700 text-white hover:bg-teal-800" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                  {m.marketing.choosePlan}
+                </Link>
               </div>
             ))}
           </div>
-          <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3">
-            <p className="text-xs md:text-sm text-slate-500">{m.dashboard.totalUpcoming}</p>
-            <p className="mt-1 text-xs md:text-sm font-semibold text-slate-900">Rp 3.050.000</p>
-          </div>
-        </Card>
+          <p className="mt-6 text-center text-xs text-slate-500 md:text-sm">{m.marketing.allFeatures}</p>
+        </div>
       </section>
-    </AppShell>
+
+      <footer className="border-t border-slate-200">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:px-6 md:text-sm">
+          <p>© 2026 {m.app.name}</p>
+          <div className="flex items-center gap-4">
+            <Link href="/plan" className="hover:text-slate-800">{m.marketing.pricing}</Link>
+            <Link href="/login" className="hover:text-slate-800">{m.marketing.signIn}</Link>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }

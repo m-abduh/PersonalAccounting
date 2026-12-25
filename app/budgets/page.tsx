@@ -1,0 +1,105 @@
+"use client";
+
+import { AppShell } from "@/components/AppShell";
+import { StatCard } from "@/components/StatCard";
+import { budgets, spentByCategory } from "@/components/data";
+import { formatIDR } from "@/components/format";
+import { AIAdvisor } from "@/components/AIAdvisor";
+import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, Button, ProgressBar, progressTone } from "@/components/ui";
+import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabler/icons-react";
+import { useLocale, format } from "@/lib/i18n";
+
+export default function BudgetsPage() {
+  const { m } = useLocale();
+  const rows = budgets.map((b) => ({ ...b, spent: spentByCategory(b.category), pct: Math.round((spentByCategory(b.category) / b.budget) * 100) }));
+  const totalBudget = rows.reduce((s, b) => s + b.budget, 0);
+  const totalSpent = rows.reduce((s, b) => s + b.spent, 0);
+  const remaining = totalBudget - totalSpent;
+  const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+  const riskiest = [...rows].sort((a, b) => b.pct - a.pct)[0];
+  const overCount = rows.filter((b) => b.pct >= 85).length;
+
+  return (
+    <AppShell active="/budgets" title={m.budgets.title} subtitle={m.budgets.subtitle}>
+      <AIAdvisor
+        summary={`${riskiest.category} is the tightest category (${riskiest.pct}% used). ${overCount} categories are near/over limit — reallocate remaining budget before month end.`}
+        insights={[
+          { label: "Tightest", value: `${riskiest.category} ${riskiest.pct}%`, tone: riskiest.pct >= 100 ? "warn" : "neutral" },
+          { label: "Remaining", value: formatIDR(remaining), tone: remaining > 0 ? "good" : "warn" },
+          { label: "At risk", value: `${overCount}/${rows.length}`, tone: overCount > 0 ? "warn" : "good" },
+        ]}
+      />
+
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label={m.budgets.totalBudget} value={formatIDR(totalBudget)} note="December 2026" tone="neutral" icon={IconTargetArrow} />
+        <StatCard label={m.budgets.totalSpent} value={formatIDR(totalSpent)} note={`${pct}%`} tone="negative" icon={IconReceipt2} />
+        <StatCard label={m.budgets.remaining} value={formatIDR(remaining)} note={m.budgets.availableToSpend} tone="positive" valueTone="positive" icon={IconPigMoney} />
+        <StatCard label={m.budgets.categories} value={String(budgets.length)} note={m.budgets.activeBudgetCategories} tone="neutral" icon={IconCategory} />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
+          <CardHeader
+            title={m.budgets.categoryBudgets}
+            subtitle={m.budgets.budgetVsActual}
+            action={<Button variant="primary" className="w-full sm:w-auto">{m.budgets.createBudget}</Button>}
+          />
+          <TableWrap>
+            <Table minWidth="min-w-[760px]">
+              <TableHead>
+                <tr>
+                  <Th>{m.common.category}</Th><Th>{m.common.period}</Th><Th align="right">{m.budgets.budget}</Th><Th align="right">{m.budgets.spent}</Th><Th align="right">{m.budgets.remaining}</Th><Th>{m.budgets.progress}</Th><Th>{m.common.status}</Th>
+                </tr>
+              </TableHead>
+              <TableBody>
+                {budgets.map((b) => {
+                  const usedPct = Math.round((spentByCategory(b.category) / b.budget) * 100);
+                  const rem = b.budget - spentByCategory(b.category);
+                  const tone = progressTone(usedPct);
+                  const badge = b.status === "At limit" ? "danger" : b.status === "Near limit" ? "warning" : "success";
+                  return (
+                    <tr key={b.category} className="hover:bg-slate-50/70">
+                      <Td className="font-medium text-slate-900">{b.category}</Td>
+                      <Td className="text-slate-600">{b.period}</Td>
+                      <Td align="right" className="text-slate-700">{formatIDR(b.budget)}</Td>
+                      <Td align="right" className="font-medium text-slate-900">{formatIDR(spentByCategory(b.category))}</Td>
+                      <Td align="right" className="text-slate-700">{formatIDR(rem)}</Td>
+                      <Td>
+                        <div className="flex items-center gap-3">
+                          <div className="w-28"><ProgressBar value={usedPct} tone={tone} /></div>
+                          <span className="text-xs text-slate-500 md:text-sm">{usedPct}%</span>
+                        </div>
+                      </Td>
+                      <Td><Badge tone={badge}>{b.status}</Badge></Td>
+                    </tr>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableWrap>
+        </Card>
+
+        <Card className="min-w-0 p-5">
+          <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{m.budgets.budgetOverview}</h2>
+          <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.budgets.overallUsage}</p>
+          <div className="mt-6">
+            <div className="flex items-end justify-between gap-4">
+              <p className="text-base font-semibold tracking-tight text-slate-900">{pct}%</p>
+              <p className="text-xs text-slate-500 md:text-sm">{m.budgets.used}</p>
+            </div>
+            <div className="mt-4"><ProgressBar value={pct} tone="teal" className="h-3" /></div>
+            <div className="mt-4 space-y-3 text-xs md:text-sm">
+              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.budget}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatIDR(totalBudget)}</span></div>
+              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.spent}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatIDR(totalSpent)}</span></div>
+              <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3"><span className="min-w-0 text-slate-500">{m.budgets.remaining}</span><span className="shrink-0 whitespace-nowrap font-semibold text-emerald-600">{formatIDR(remaining)}</span></div>
+            </div>
+          </div>
+          <div className="mt-6 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-100">
+            <p className="text-xs font-medium text-amber-800 md:text-sm">{m.budgets.attention}</p>
+            <p className="mt-1 text-xs leading-relaxed text-amber-700 md:text-sm">{format(m.budgets.tightestCategory, { category: riskiest.category, pct: riskiest.pct })}</p>
+          </div>
+        </Card>
+      </section>
+    </AppShell>
+  );
+}

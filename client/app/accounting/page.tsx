@@ -6,7 +6,7 @@ import { StatCard } from "@/components/StatCard";
 import { coaAccounts, journalEntries, ledgerRows, trialBalance, accountBalance } from "@/components/data";
 import { formatIDR } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
-import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, StatusDot, Button, TabNav } from "@/components/ui";
+import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, Button, TabNav } from "@/components/ui";
 import { IconCalculator, IconArrowUpRight, IconCircleCheck, IconListTree, IconNotebook, IconBook2, IconScale, IconListNumbers } from "@tabler/icons-react";
 import { useLocale } from "@/lib/i18n";
 
@@ -56,7 +56,7 @@ export default function AccountingPage() {
           <CardHeader title={m.accounting.chartOfAccounts} subtitle={m.accounting.coaSubtitle} action={<Button variant="primary">{m.accounting.addAccount}</Button>} />
           <TableWrap>
             <Table minWidth="min-w-[680px]">
-              <TableHead><tr><Th>{m.accounting.code}</Th><Th>{m.accounting.accountName}</Th><Th>{m.common.type}</Th><Th>{m.accounting.normal}</Th><Th align="right">{m.common.balance}</Th><Th>{m.common.status}</Th></tr></TableHead>
+              <TableHead><tr><Th>{m.accounting.code}</Th><Th>{m.accounting.accountName}</Th><Th>{m.common.type}</Th><Th>{m.accounting.normal}</Th><Th align="right">{m.common.balance}</Th><Th align="right">{m.common.actions}</Th></tr></TableHead>
               <TableBody>
                 {coaAccounts.map((a) => (
                   <tr key={a.code} className="hover:bg-slate-50/70">
@@ -65,7 +65,12 @@ export default function AccountingPage() {
                     <Td><Badge tone={typeTone[a.type as keyof typeof typeTone] ?? "neutral"}>{a.type}</Badge></Td>
                     <Td className="text-slate-600">{a.normal}</Td>
                     <Td align="right" className="font-medium text-slate-900">{formatIDR(a.balance)}</Td>
-                    <Td><StatusDot label={a.status} /></Td>
+                    <Td align="right">
+                      <div className="inline-flex items-center gap-2">
+                        <button type="button" className="text-xs font-medium text-teal-700 hover:text-teal-800">{m.common.edit}</button>
+                        <button type="button" className="text-xs font-medium text-rose-600 hover:text-rose-700">{m.common.delete}</button>
+                      </div>
+                    </Td>
                   </tr>
                 ))}
               </TableBody>
@@ -124,7 +129,10 @@ export default function AccountingPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                      <Badge tone="success">{first.status}</Badge>
+                      <div className="inline-flex items-center gap-2">
+                        <button type="button" className="text-xs font-medium text-teal-700 hover:text-teal-800">{m.common.edit}</button>
+                        <button type="button" className="text-xs font-medium text-rose-600 hover:text-rose-700">{m.common.delete}</button>
+                      </div>
                     </div>
                   </div>
                 </div>

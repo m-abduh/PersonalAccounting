@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -46,14 +46,14 @@ export default function AccountingPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setActive(tab.key)}
-                className={`flex min-w-max items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium transition ${
+                className={`flex min-w-max items-center gap-2 rounded-xl px-4 py-2.5 text-xs md:text-sm font-medium transition ${
                   isActive
                     ? "bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-100"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${isActive ? "bg-teal-100 text-teal-700" : "bg-slate-100 text-slate-500"}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs md:text-sm font-semibold ${isActive ? "bg-teal-100 text-teal-700" : "bg-slate-100 text-slate-500"}`}>
                   {tab.meta}
                 </span>
               </button>
@@ -67,13 +67,13 @@ export default function AccountingPage() {
           <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold sm:text-lg text-slate-900">Chart of Accounts</h2>
-              <p className="mt-1 text-xs text-slate-500">Account structure used for double-entry bookkeeping</p>
+              <p className="mt-1 text-xs md:text-sm text-slate-500">Account structure used for double-entry bookkeeping</p>
             </div>
-            <button className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800">+ Add account</button>
+            <button className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-xs md:text-sm font-medium text-white hover:bg-teal-800">+ Add account</button>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
+              <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Code</th>
                   <th className="px-5 py-3 font-semibold">Account name</th>
@@ -86,15 +86,15 @@ export default function AccountingPage() {
               <tbody className="divide-y divide-slate-100">
                 {coaAccounts.map((a) => (
                   <tr key={a.code} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-500">{a.code}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs md:text-sm text-slate-500">{a.code}</td>
                     <td className="px-5 py-3.5 font-medium text-slate-900">{a.name}</td>
                     <td className="px-5 py-3.5">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${typeBadge[a.type] || "bg-slate-100 text-slate-600"}`}>{a.type}</span>
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs md:text-sm font-medium ${typeBadge[a.type] || "bg-slate-100 text-slate-600"}`}>{a.type}</span>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">{a.normal}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium text-slate-900">{formatIDR(a.balance)}</td>
                     <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                      <span className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-emerald-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{a.status}
                       </span>
                     </td>
@@ -103,7 +103,7 @@ export default function AccountingPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs md:text-sm text-slate-500">
             <p>Showing {coaAccounts.length} accounts</p>
             <p>Grouped by account type</p>
           </div>
@@ -116,20 +116,20 @@ export default function AccountingPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-semibold sm:text-lg text-slate-900">Journal entries</h2>
-                <p className="mt-1 text-xs text-slate-500">Recent posted journal lines (placeholder)</p>
+                <p className="mt-1 text-xs md:text-sm text-slate-500">Recent posted journal lines (placeholder)</p>
               </div>
               <div className="flex items-center gap-2">
                 <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600">
                   <option>December 2026</option>
                   <option>November 2026</option>
                 </select>
-                <button className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">+ Manual journal</button>
+                <button className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs md:text-sm font-medium text-slate-700 hover:bg-slate-50">+ Manual journal</button>
               </div>
             </div>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
+              <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Ref</th>
                   <th className="px-5 py-3 font-semibold">Account</th>
@@ -141,12 +141,12 @@ export default function AccountingPage() {
                 {journalEntries.map((j, i) => (
                   <tr key={`${j.id}-${i}`} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs text-slate-500">{j.id}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">{j.date}</p>
+                      <p className="font-mono text-xs md:text-sm text-slate-500">{j.id}</p>
+                      <p className="mt-0.5 text-xs md:text-sm text-slate-400">{j.date}</p>
                     </td>
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-slate-900">{j.account}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">{j.description}</p>
+                      <p className="mt-0.5 text-xs md:text-sm text-slate-400">{j.description}</p>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{j.debit ? formatIDR(j.debit) : <span className="text-slate-300">-</span>}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{j.credit ? formatIDR(j.credit) : <span className="text-slate-300">-</span>}</td>
@@ -164,7 +164,7 @@ export default function AccountingPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-semibold sm:text-lg text-slate-900">General ledger</h2>
-                <p className="mt-1 text-xs text-slate-500">Account movements and running balance</p>
+                <p className="mt-1 text-xs md:text-sm text-slate-500">Account movements and running balance</p>
               </div>
               <div className="flex items-center gap-2">
                 <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600">
@@ -180,8 +180,8 @@ export default function AccountingPage() {
             </div>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
+              <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Date</th>
                   <th className="px-5 py-3 font-semibold">Description</th>
@@ -196,7 +196,7 @@ export default function AccountingPage() {
                     <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{r.date}</td>
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-slate-900">{r.description}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">{r.ref}</p>
+                      <p className="mt-0.5 text-xs md:text-sm text-slate-400">{r.ref}</p>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{r.debit ? formatIDR(r.debit) : <span className="text-slate-300">-</span>}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{r.credit ? formatIDR(r.credit) : <span className="text-slate-300">-</span>}</td>
@@ -206,7 +206,7 @@ export default function AccountingPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs md:text-sm text-slate-500">
             <p>Opening balance: {formatIDR(10000000)}</p>
             <p>Closing balance: {formatIDR(16500000)}</p>
           </div>
@@ -218,13 +218,13 @@ export default function AccountingPage() {
           <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold sm:text-lg text-slate-900">Trial balance</h2>
-              <p className="mt-1 text-xs text-slate-500">Balance validation for the selected period</p>
+              <p className="mt-1 text-xs md:text-sm text-slate-500">Balance validation for the selected period</p>
             </div>
-            <span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100">Balanced</span>
+            <span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs md:text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100">Balanced</span>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
+              <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Account</th>
                   <th className="px-5 py-3 text-right font-semibold">Debit</th>
@@ -242,9 +242,9 @@ export default function AccountingPage() {
               </tbody>
               <tfoot className="border-t border-slate-200 bg-slate-50">
                 <tr>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-slate-900">Total</td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-right text-xs font-semibold text-slate-900">{formatIDR(totalDebit)}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-right text-xs font-semibold text-slate-900">{formatIDR(totalCredit)}</td>
+                  <td className="px-5 py-3.5 text-xs md:text-sm font-semibold text-slate-900">Total</td>
+                  <td className="whitespace-nowrap px-5 py-3.5 text-right text-xs md:text-sm font-semibold text-slate-900">{formatIDR(totalDebit)}</td>
+                  <td className="whitespace-nowrap px-5 py-3.5 text-right text-xs md:text-sm font-semibold text-slate-900">{formatIDR(totalCredit)}</td>
                 </tr>
               </tfoot>
             </table>

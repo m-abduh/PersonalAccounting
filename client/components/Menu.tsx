@@ -32,7 +32,7 @@ const icons: Record<NavItem["icon"], typeof IconLayoutDashboard> = {
 export function Menu({ active, onNavigate }: MenuProps) {
   return (
     <nav className="px-3 py-4">
-      <p className="px-3 pb-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+      <p className="px-3 pb-2 text-xs font-medium uppercase tracking-[0.12em] text-slate-400 md:text-sm">
         Main menu
       </p>
       <ul className="space-y-1">
@@ -55,7 +55,7 @@ export function Menu({ active, onNavigate }: MenuProps) {
                   stroke={1.8}
                   className={isActive ? "text-teal-700" : "text-slate-400"}
                 />
-                <span>{item.label}</span>
+                <span className="font-medium">{item.label}</span>
               </Link>
             </li>
           );

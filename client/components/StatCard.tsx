@@ -51,10 +51,10 @@ export function StatCard({
             <Icon size={15} stroke={1.8} />
           </div>
         ) : null}
-        <p className="min-w-0 truncate text-xs font-medium text-slate-500">{label}</p>
+        <p className="min-w-0 truncate text-xs md:text-sm font-medium text-slate-500">{label}</p>
       </div>
       <p className={`mt-2.5 break-words text-base font-semibold leading-snug tracking-tight tabular-nums sm:mt-3 sm:text-2xl ${valueStyles[valueTone]}`}>{value}</p>
-      {note ? <p className={`mt-1.5 text-xs leading-4 sm:mt-2 ${styles.note}`}>{note}</p> : null}
+      {note ? <p className={`mt-1.5 text-xs md:text-sm leading-4 sm:mt-2 ${styles.note}`}>{note}</p> : null}
     </div>
   );
 }

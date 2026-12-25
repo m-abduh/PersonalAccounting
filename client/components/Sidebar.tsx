@@ -17,7 +17,7 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true }
           </div>
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-slate-900">Personal Accounting</p>
-            <p className="truncate text-xs text-slate-500">Personal workspace</p>
+            <p className="truncate text-xs md:text-sm text-slate-500">Personal workspace</p>
           </div>
         </div>
       ) : null}
@@ -28,9 +28,9 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true }
 
       <div className="border-t border-slate-200 p-4">
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <p className="text-xs font-medium text-slate-700">Signed in as</p>
+          <p className="text-xs md:text-sm font-medium text-slate-700">Signed in as</p>
           <p className="mt-1 text-base font-semibold text-slate-900">Ibrahim</p>
-          <p className="mt-0.5 text-xs text-slate-500">ibrahim@example.com</p>
+          <p className="mt-0.5 text-xs md:text-sm text-slate-500">ibrahim@example.com</p>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { transactions, totalIncome, totalExpense, netIncome } from "@/components/data";
@@ -22,7 +22,7 @@ export default function TransactionsPage() {
         <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-semibold sm:text-lg text-slate-900">Transaction history</h2>
-            <p className="mt-1 text-xs text-slate-500">All recorded transactions (placeholder)</p>
+            <p className="mt-1 text-xs md:text-sm text-slate-500">All recorded transactions (placeholder)</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -40,7 +40,7 @@ export default function TransactionsPage() {
               <option>December 2026</option>
               <option>November 2026</option>
             </select>
-            <Link href="/transactions/new" className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800">
+            <Link href="/transactions/new" className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs md:text-sm font-medium text-white hover:bg-teal-800">
               <IconPlus size={16} stroke={1.8} />
               Add transaction
             </Link>
@@ -48,8 +48,8 @@ export default function TransactionsPage() {
         </div>
 
         <div className="overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
+            <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Date</th>
                 <th className="px-5 py-3 font-semibold">Description</th>
@@ -66,12 +66,12 @@ export default function TransactionsPage() {
                   <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.date}</td>
                   <td className="px-5 py-3.5">
                     <p className="font-medium text-slate-900">{t.description}</p>
-                    <p className="mt-0.5 text-xs text-slate-400">{t.id}</p>
+                    <p className="mt-0.5 text-xs md:text-sm text-slate-400">{t.id}</p>
                   </td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.category}</td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.account}</td>
                   <td className="px-5 py-3.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs md:text-sm font-medium ${
                       t.type === "Income" ? "bg-emerald-50 text-emerald-700" : t.type === "Expense" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-700"
                     }`}>
                       {t.type}
@@ -89,7 +89,7 @@ export default function TransactionsPage() {
                     {t.type === "Transfer" ? formatIDR(Math.abs(t.amount)) : t.amount > 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
                   </td>
                   <td className="px-5 py-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                    <span className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-emerald-700">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       {t.status}
                     </span>
@@ -99,7 +99,7 @@ export default function TransactionsPage() {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs md:text-sm text-slate-500">
           <p>Showing {transactions.length} transactions</p>
           <p>Posted entries are locked (placeholder)</p>
         </div>

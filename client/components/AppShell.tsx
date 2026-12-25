@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { IconX, IconPlus, IconBell } from "@tabler/icons-react";
@@ -61,7 +61,7 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-slate-900">Personal Accounting</p>
-                  <p className="truncate text-xs text-slate-500">Personal workspace</p>
+                  <p className="truncate text-xs md:text-sm text-slate-500">Personal workspace</p>
                 </div>
               </div>
               <button
@@ -90,9 +90,9 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                 <span>Add transaction</span>
               </Link>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <p className="text-xs font-medium text-slate-700">Signed in as</p>
+                <p className="text-xs md:text-sm font-medium text-slate-700">Signed in as</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">Ibrahim</p>
-                <p className="mt-0.5 text-xs text-slate-500">ibrahim@example.com</p>
+                <p className="mt-0.5 text-xs md:text-sm text-slate-500">ibrahim@example.com</p>
               </div>
             </div>
           </aside>
@@ -118,7 +118,7 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                 </button>
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{title}</p>
-                  <p className="truncate text-xs text-slate-500">{subtitle}</p>
+                  <p className="truncate text-xs md:text-sm text-slate-500">{subtitle}</p>
                 </div>
               </div>
 
@@ -137,7 +137,7 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                   <IconPlus size={16} stroke={1.8} />
                   <span>Add transaction</span>
                 </Link>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs md:text-sm font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
                   IM
                 </div>
               </div>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   AreaChart,
@@ -46,9 +46,9 @@ export function ExpenseDonutChart() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold sm:text-lg text-slate-900">Expense breakdown</h2>
-          <p className="mt-1 text-xs text-slate-500">Current month composition</p>
+          <p className="mt-1 text-xs md:text-sm text-slate-500">Current month composition</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">December 2026</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">December 2026</span>
       </div>
       <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
         <div className="relative h-48 w-48 shrink-0">
@@ -66,24 +66,24 @@ export function ExpenseDonutChart() {
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-xs text-slate-500">Total</p>
-            <p className="text-xs font-semibold text-slate-900">Rp 7,8 jt</p>
+            <p className="text-xs md:text-sm text-slate-500">Total</p>
+            <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 7,8 jt</p>
           </div>
         </div>
         <div className="w-full flex-1 space-y-3">
           {expenseBreakdown.map((item) => (
-            <div key={item.label} className="flex items-center justify-between gap-3 text-xs">
+            <div key={item.label} className="flex items-center justify-between gap-3 text-xs md:text-sm">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
                 <span className="truncate text-slate-600">{item.label}</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="hidden text-xs text-slate-400 sm:inline">{item.amount}</span>
+                <span className="hidden text-xs md:text-sm text-slate-400 sm:inline">{item.amount}</span>
                 <span className="w-8 text-right font-medium text-slate-800">{item.value}%</span>
               </div>
             </div>
           ))}
-          <div className="border-t border-slate-100 pt-2 text-xs text-slate-400">{total}% allocated</div>
+          <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% allocated</div>
         </div>
       </div>
     </div>
@@ -134,13 +134,13 @@ export function AccountDistributionChart() {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <p className="text-xs text-slate-500">Total</p>
-          <p className="text-xs font-semibold text-slate-900">Rp 20 jt</p>
+          <p className="text-xs md:text-sm text-slate-500">Total</p>
+          <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 20 jt</p>
         </div>
       </div>
       <div className="mt-5 w-full min-w-0 space-y-3">
         {accountDistribution.map((item) => (
-          <div key={item.label} className="flex items-center justify-between gap-4 text-xs">
+          <div key={item.label} className="flex items-center justify-between gap-4 text-xs md:text-sm">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
               <span className="truncate text-slate-600">{item.label}</span>
@@ -148,7 +148,7 @@ export function AccountDistributionChart() {
             <span className="shrink-0 font-medium text-slate-800">{item.value}%</span>
           </div>
         ))}
-        <div className="border-t border-slate-100 pt-2 text-xs text-slate-400">{total}% of balance</div>
+        <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% of balance</div>
       </div>
     </div>
   );

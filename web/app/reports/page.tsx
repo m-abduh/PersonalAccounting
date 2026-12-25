@@ -5,9 +5,10 @@ import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { incomeStatement, balanceSheet, cashFlow, equityChanges, financialNotes, reportList } from "@/components/data";
 import { formatIDR } from "@/components/format";
-import { IconTrendingUp, IconScale, IconCashBanknote } from "@tabler/icons-react";
+import { AIInsightCard, AIFinding } from "@/components/AIInsightCard";
+import { IconTrendingUp, IconScale, IconCashBanknote, IconBrain } from "@tabler/icons-react";
 
-type ReportKey = "balance-sheet" | "income-statement" | "equity-changes" | "cash-flow" | "notes";
+type ReportKey = "balance-sheet" | "income-statement" | "equity-changes" | "cash-flow" | "notes" | "ai-analysis";
 
 function sum(items: { amount: number }[]) {
   return items.reduce((s, i) => s + i.amount, 0);
@@ -97,7 +98,14 @@ export default function ReportsPage() {
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
-                {report.name}
+                {report.key === "ai-analysis" ? (
+                  <>
+                    <IconBrain size={14} stroke={1.8} className="mr-1.5" />
+                    {report.name}
+                  </>
+                ) : (
+                  report.name
+                )}
               </button>
             );
           })}
@@ -256,6 +264,36 @@ export default function ReportsPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {active === "ai-analysis" ? (
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Analisis AI</p>
+              <h2 className="mt-1 text-base font-semibold sm:text-lg text-slate-900">Laporan Keuangan AI</h2>
+              <p className="mt-1 text-xs text-slate-500">Temuan dan rekomendasi dari analisis transaksi Anda</p>
+            </div>
+          </div>
+          <div className="p-5 space-y-6">
+            <AIInsightCard title="Skor kesehatan keuangan">
+              <AIFinding title="Skor 72/100" body="Keuangan Anda cukup sehat namun ada ruang perbaikan pada pengeluaran konsumtif." />
+            </AIInsightCard>
+            <AIInsightCard title="Ringkasan bulan ini">
+              <AIFinding title="Ringkasan transaksi" body="Pemasukan Rp 10.500.000, pengeluaran Rp 7.200.000, sisa Rp 3.300.000. Transfer pinjaman sebesar Rp 1.500.000 telah dilakukan." />
+            </AIInsightCard>
+            <AIInsightCard title="Temuan">
+              <AIFinding
+                title="Pengeluaran Entertainment melebihi anggaran"
+                body="Melebihi anggaran sebesar Rp 50.000. Kurangi pengeluaran hiburan bulan depan hingga Rp 450.000. Bukti: TRX-0112 Movie & snacks (Rp 150.000, 10 Desember 2026)."
+                amount="Rp 50.000"
+              />
+            </AIInsightCard>
+            <AIInsightCard title="Perkiraan bulan depan">
+              <AIFinding title="Estimasi sisa uang" body="Estimasi sisa uang akhir bulan: Rp 3.000.000, assuming tidak ada pengeluaran besar tambahan." />
+            </AIInsightCard>
           </div>
         </section>
       ) : null}

@@ -1,5 +1,7 @@
 ﻿import { AppShell } from "@/components/AppShell";
 import { settingsProfile } from "@/components/data";
+import { AIInsightCard } from "@/components/AIInsightCard";
+import { IconBrain, IconShieldCheck, IconClock } from "@tabler/icons-react";
 
 export default function SettingsPage() {
   return (
@@ -83,6 +85,52 @@ export default function SettingsPage() {
         <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-5 py-4">
           <button className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           <button className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800">Save changes</button>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-teal-700 shadow-sm">
+              <IconBrain size={16} stroke={1.8} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold sm:text-lg text-slate-900">AI Financial Consultant</h2>
+              <p className="mt-1 text-xs text-slate-500">Analisis bulanan dan temuan otomatis dari data transaksi</p>
+            </div>
+          </div>
+          <div className="mt-3 sm:mt-0">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" className="rounded border-slate-300 text-teal-600 focus:ring-teal-500" defaultChecked />
+              <span className="text-sm font-medium text-slate-700">Izinkan analisis AI</span>
+            </label>
+          </div>
+        </div>
+        <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="flex items-center gap-3">
+            <IconClock size={16} stroke={1.8} className="text-slate-500" />
+            <div>
+              <p className="text-xs font-medium text-slate-900">Jadwal analisis</p>
+              <p className="mt-0.5 text-xs text-slate-500">Setiap bulan (rilis pertama)</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <IconShieldCheck size={16} stroke={1.8} className="text-slate-500" />
+            <div>
+              <p className="text-xs font-medium text-slate-900">Kirim data ke AI</p>
+              <p className="mt-0.5 text-xs text-slate-500">Hanya ringkasan tanpa nama &amp; nomor rekening</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="h-2 w-2 rounded-full bg-amber-500" />
+            <div>
+              <p className="text-xs font-medium text-slate-900">Status</p>
+              <p className="mt-0.5 text-xs text-amber-700">Siap digunakan (placeholder)</p>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-slate-200 px-5 py-4">
+          <p className="text-xs text-slate-500">Data hanya dikirim setelah Anda menyetujui. AI bukan pengganti penasihat keuangan resmi.</p>
         </div>
       </section>
 

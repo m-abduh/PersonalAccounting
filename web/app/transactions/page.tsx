@@ -1,14 +1,14 @@
 ﻿import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { transactions } from "@/components/data";
+import { transactions, totalIncome, totalExpense, netIncome } from "@/components/data";
 import { formatIDR } from "@/components/format";
 import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconPlus } from "@tabler/icons-react";
 
 export default function TransactionsPage() {
-  const income = transactions.filter((t) => t.type === "Income").reduce((s, t) => s + t.amount, 0);
-  const expense = transactions.filter((t) => t.type === "Expense").reduce((s, t) => s + Math.abs(t.amount), 0);
-  const net = income - expense;
+  const income = totalIncome();
+  const expense = totalExpense();
+  const net = netIncome();
 
   return (
     <AppShell active="/transactions" title="Transactions" subtitle="Record and review income, expenses, and transfers">
@@ -77,8 +77,16 @@ export default function TransactionsPage() {
                       {t.type}
                     </span>
                   </td>
-                  <td className={`whitespace-nowrap px-5 py-3.5 text-right font-semibold ${t.amount > 0 ? "text-emerald-600" : t.amount < 0 ? "text-rose-600" : "text-slate-700"}`}>
-                    {t.amount > 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
+                  <td className={`whitespace-nowrap px-5 py-3.5 text-right font-semibold ${
+                    t.type === "Transfer"
+                      ? "text-slate-700"
+                      : t.amount > 0
+                      ? "text-emerald-600"
+                      : t.amount < 0
+                      ? "text-rose-600"
+                      : "text-slate-700"
+                  }`}>
+                    {t.type === "Transfer" ? formatIDR(Math.abs(t.amount)) : t.amount > 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
                   </td>
                   <td className="px-5 py-3.5">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">

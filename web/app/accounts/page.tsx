@@ -1,19 +1,22 @@
 ﻿import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { AccountDistributionChart } from "@/components/Charts";
-import { accounts } from "@/components/data";
+import { accounts, accountBalance, totalCashBank } from "@/components/data";
 import { formatIDR } from "@/components/format";
 import { IconBuildingBank, IconWallet, IconTrendingUp, IconCurrencyDollar } from "@tabler/icons-react";
 
 export default function AccountsPage() {
-  const total = accounts.reduce((s, a) => s + a.balance, 0);
+  const total = totalCashBank();
+  const balances = accounts.map((a) => accountBalance(a.name));
+  const largest = Math.max(...balances);
+  const largestName = accounts[balances.indexOf(largest)]?.name;
 
   return (
     <AppShell active="/accounts" title="Accounts" subtitle="Manage your cash, bank, and e-wallet accounts">
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Total balance" value={formatIDR(total)} note="All active accounts" tone="positive" icon={IconWallet} />
         <StatCard label="Active accounts" value={String(accounts.length)} note="Bank, cash, e-wallet" tone="neutral" icon={IconBuildingBank} />
-        <StatCard label="Largest balance" value={formatIDR(12000000)} note="BCA" tone="neutral" valueTone="teal" icon={IconTrendingUp} />
+        <StatCard label="Largest balance" value={formatIDR(largest)} note={largestName} tone="neutral" valueTone="teal" icon={IconTrendingUp} />
         <StatCard label="Default currency" value="IDR" note="Indonesian Rupiah" tone="neutral" icon={IconCurrencyDollar} />
       </section>
 
@@ -54,7 +57,7 @@ export default function AccountsPage() {
                     <td className="px-5 py-3.5 text-slate-600">{a.type}</td>
                     <td className="px-5 py-3.5 text-slate-600">{a.currency}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-600">{formatIDR(a.opening)}</td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-semibold text-slate-900">{formatIDR(a.balance)}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-semibold text-slate-900">{formatIDR(accountBalance(a.name))}</td>
                     <td className="px-5 py-3.5">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />

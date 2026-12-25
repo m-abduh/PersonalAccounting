@@ -2,7 +2,9 @@
 import { StatCard } from "@/components/StatCard";
 import { IncomeExpenseChart, ExpenseDonutChart } from "@/components/Charts";
 import { recentTransactions, upcomingPayments } from "@/components/data";
+import { totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome } from "@/components/data";
 import { formatIDR } from "@/components/format";
+import { AIInsightCard, AIFinding } from "@/components/AIInsightCard";
 import { IconWallet, IconTrendingUp, IconTrendingDown, IconCash } from "@tabler/icons-react";
 
 export default function DashboardPage() {
@@ -24,10 +26,10 @@ export default function DashboardPage() {
       </div>
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Total Net Worth" value="Rp 85.500.000" note="Assets minus liabilities" tone="neutral" icon={IconWallet} />
-        <StatCard label="Total Assets" value="Rp 100.000.000" note="+Rp 2.000.000 this month" tone="positive" icon={IconTrendingUp} />
-        <StatCard label="Total Liabilities" value="Rp 14.500.000" note="2 active obligations" tone="negative" valueTone="negative" icon={IconTrendingDown} />
-        <StatCard label="Available Cash" value="Rp 20.000.000" note="Cash & bank accounts" tone="neutral" valueTone="teal" icon={IconCash} />
+        <StatCard label="Total Net Worth" value={formatIDR(netWorth())} note="Assets minus liabilities" tone="neutral" icon={IconWallet} />
+        <StatCard label="Total Assets" value={formatIDR(totalAssets())} note="+Rp 2.000.000 this month" tone="positive" icon={IconTrendingUp} />
+        <StatCard label="Total Liabilities" value={formatIDR(totalLiabilities())} note="2 active obligations" tone="negative" valueTone="negative" icon={IconTrendingDown} />
+        <StatCard label="Available Cash" value={formatIDR(totalCashBank())} note="Cash & bank accounts" tone="neutral" valueTone="teal" icon={IconCash} />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-3">
@@ -47,11 +49,17 @@ export default function DashboardPage() {
           </div>
           <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span>Values shown in millions (Rp jt)</span>
-            <span>Net this month: <span className="font-semibold text-emerald-600">+Rp 4.7 jt</span></span>
+            <span>Net this month: <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}Rp {Math.floor(netIncome() / 1000000)} jt</span></span>
           </div>
         </div>
 
         <ExpenseDonutChart />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-3">
+        <AIInsightCard title="Temuan bulan ini">
+          <AIFinding title="Belum ada temuan" body="Transaksi masih kurang untuk dianalisis." />
+        </AIInsightCard>
       </section>
 
       <section className="grid gap-6 xl:grid-cols-3">

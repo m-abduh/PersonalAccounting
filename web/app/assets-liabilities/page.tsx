@@ -1,21 +1,22 @@
 ﻿import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { NetWorthChart } from "@/components/Charts";
-import { assets, liabilities } from "@/components/data";
+import { fixedAssets, liabilities, accountDistribution, totalAssets, totalLiabilities, netWorth, totalCashBank, allAccountBalances, liabilityBalance } from "@/components/data";
+import { AIInsightCard, AIFinding } from "@/components/AIInsightCard";
 import { formatIDR } from "@/components/format";
 import { IconBuildingEstate, IconCreditCard, IconScale } from "@tabler/icons-react";
 
 export default function AssetsLiabilitiesPage() {
-  const totalAssets = assets.reduce((s, a) => s + a.value, 0);
-  const totalLiabilities = liabilities.reduce((s, l) => s + l.outstanding, 0);
-  const netWorth = totalAssets - totalLiabilities;
+  const totalAssetsValue = totalAssets();
+  const totalLiabilitiesValue = totalLiabilities();
+  const netWorthValue = netWorth();
 
   return (
     <AppShell active="/assets-liabilities" title="Assets & Liabilities" subtitle="Track what you own, what you owe, and your net worth">
       <section className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
-        <StatCard label="Total assets" value={formatIDR(totalAssets)} note="Includes property & vehicle estimates" tone="positive" icon={IconBuildingEstate} />
-        <StatCard label="Total liabilities" value={formatIDR(totalLiabilities)} note="2 active obligations" tone="negative" valueTone="negative" icon={IconCreditCard} />
-        <StatCard label="Net worth" value={formatIDR(netWorth)} note="Assets âˆ’ Liabilities" tone="neutral" valueTone="teal" icon={IconScale} />
+        <StatCard label="Total assets" value={formatIDR(totalAssetsValue)} note="Includes property & vehicle estimates" tone="positive" icon={IconBuildingEstate} />
+        <StatCard label="Total liabilities" value={formatIDR(totalLiabilitiesValue)} note="2 active obligations" tone="negative" valueTone="negative" icon={IconCreditCard} />
+        <StatCard label="Net worth" value={formatIDR(netWorthValue)} note="Assets − Liabilities" tone="neutral" valueTone="teal" icon={IconScale} />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-3">
@@ -78,7 +79,10 @@ export default function AssetsLiabilitiesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {assets.map((a) => (
+                {[
+              ...allAccountBalances().map((a) => ({ name: a.name, category: "Cash & Bank", value: a.balance, note: "" })),
+              ...fixedAssets.map((a) => ({ name: a.name, category: a.category, value: a.value, note: a.note })),
+            ].map((a) => (
                   <tr key={a.name} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-slate-900">{a.name}</p>
@@ -120,7 +124,7 @@ export default function AssetsLiabilitiesPage() {
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">{l.type}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{l.due}</td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium text-rose-600">{formatIDR(l.outstanding)}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium text-rose-600">{formatIDR(liabilityBalance(l.name))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -128,6 +132,10 @@ export default function AssetsLiabilitiesPage() {
           </div>
         </div>
       </section>
+
+      <AIInsightCard title="Saran pelunasan utang">
+        <AIFinding title="Prioritaskan Personal Loan" body="Angsuran berikutnya jatuh tempo 25 Desember 2026. Lunaskan pinjaman bunga tinggi terlebih dahulu." />
+      </AIInsightCard>
     </AppShell>
   );
 }

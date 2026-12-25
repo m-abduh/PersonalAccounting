@@ -1,14 +1,15 @@
 ﻿import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { budgets } from "@/components/data";
+import { budgets, spentByCategory } from "@/components/data";
 import { formatIDR } from "@/components/format";
+import { AIInsightCard, AIFinding } from "@/components/AIInsightCard";
 import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabler/icons-react";
 
 export default function BudgetsPage() {
   const totalBudget = budgets.reduce((s, b) => s + b.budget, 0);
-  const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
+  const totalSpent = budgets.reduce((s, b) => s + spentByCategory(b.category), 0);
   const remaining = totalBudget - totalSpent;
-  const pct = Math.round((totalSpent / totalBudget) * 100);
+  const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
 
   return (
     <AppShell active="/budgets" title="Budgets" subtitle="Plan spending limits and track budget vs actual">
@@ -45,8 +46,8 @@ export default function BudgetsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {budgets.map((b) => {
-                  const usedPct = Math.round((b.spent / b.budget) * 100);
-                  const rem = b.budget - b.spent;
+                  const usedPct = Math.round((spentByCategory(b.category) / b.budget) * 100);
+                  const rem = b.budget - spentByCategory(b.category);
                   const bar = usedPct >= 100 ? "bg-rose-500" : usedPct >= 85 ? "bg-amber-500" : "bg-teal-600";
                   const badge =
                     b.status === "At limit" ? "bg-rose-50 text-rose-700" : b.status === "Near limit" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700";
@@ -55,7 +56,7 @@ export default function BudgetsPage() {
                       <td className="px-5 py-3.5 font-medium text-slate-900">{b.category}</td>
                       <td className="px-5 py-3.5 text-slate-600">{b.period}</td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{formatIDR(b.budget)}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium text-slate-900">{formatIDR(b.spent)}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium text-slate-900">{formatIDR(spentByCategory(b.category))}</td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right text-slate-700">{formatIDR(rem)}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
@@ -108,6 +109,10 @@ export default function BudgetsPage() {
           </div>
         </div>
       </section>
+
+      <AIInsightCard title="Peringatan kategori">
+        <AIFinding title="Entertainment mencapai batas" body="Pengeluaran hiburan telah mencapai anggaran bulanan. Pertimbangkan mengurangi pengeluaran non-esensial bulan ini." />
+      </AIInsightCard>
     </AppShell>
   );
 }

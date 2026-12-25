@@ -1,112 +1,93 @@
-import Link from "next/link";
+"use client";
+
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { transactions, totalIncome, totalExpense, netIncome } from "@/components/data";
 import { formatIDR } from "@/components/format";
-import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconPlus } from "@tabler/icons-react";
+import { AIAdvisor } from "@/components/AIAdvisor";
+import { Card, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, StatusDot, ButtonLink } from "@/components/ui";
+import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconPlus, IconReceipt } from "@tabler/icons-react";
+import { useLocale, format } from "@/lib/i18n";
+
+const typeTone = { Income: "success", Expense: "danger", Transfer: "neutral" } as const;
 
 export default function TransactionsPage() {
+  const { m } = useLocale();
   const income = totalIncome();
   const expense = totalExpense();
   const net = netIncome();
+  const expenseCount = transactions.filter((t) => t.type === "Expense").length;
+  const avgExpense = expenseCount ? Math.round(expense / expenseCount) : 0;
+  const largest = transactions.filter((t) => t.type === "Expense").sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0];
 
   return (
-    <AppShell active="/transactions" title="Transactions" subtitle="Record and review income, expenses, and transfers">
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
-        <StatCard label="Total income" value={formatIDR(income)} note="December 2026" tone="positive" valueTone="positive" icon={IconArrowDownLeft} />
-        <StatCard label="Total expense" value={formatIDR(expense)} note="December 2026" tone="negative" valueTone="negative" icon={IconArrowUpRight} />
-        <StatCard label="Net cash flow" value={formatIDR(net)} note="Positive cash flow" tone="positive" valueTone="teal" icon={IconArrowsExchange} />
+    <AppShell active="/transactions" title={m.transactions.title} subtitle={m.transactions.subtitle}>
+      <AIAdvisor
+        summary={`Largest expense: ${largest.description} (${formatIDR(Math.abs(largest.amount))}). Average ${formatIDR(avgExpense)} per expense transaction — review big items first to cut costs.`}
+        insights={[
+          { label: "Avg expense", value: formatIDR(avgExpense), tone: "neutral" },
+          { label: "Largest", value: formatIDR(Math.abs(largest.amount)), tone: "warn" },
+          { label: "Entries", value: `${transactions.length}`, tone: "neutral" },
+        ]}
+      />
+
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label={m.transactions.totalIncome} value={formatIDR(income)} note="December 2026" tone="positive" valueTone="positive" icon={IconArrowDownLeft} />
+        <StatCard label={m.transactions.totalExpense} value={formatIDR(expense)} note="December 2026" tone="negative" valueTone="negative" icon={IconArrowUpRight} />
+        <StatCard label={m.transactions.netCashFlow} value={formatIDR(net)} note={m.transactions.incomeMinusExpense} tone="positive" valueTone="teal" icon={IconArrowsExchange} />
+        <StatCard label={m.transactions.transactionCount} value={String(transactions.length)} note={m.transactions.postedEntries} tone="neutral" icon={IconReceipt} />
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <Card>
         <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold sm:text-lg text-slate-900">Transaction history</h2>
-            <p className="mt-1 text-xs md:text-sm text-slate-500">All recorded transactions (placeholder)</p>
+            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{m.transactions.history}</h2>
+            <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.transactions.allRecorded}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              readOnly
-              value="Search description..."
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-400 sm:w-52"
-            />
+            <input readOnly value={m.transactions.searchDescription} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-400 sm:w-52" />
             <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600">
-              <option>All types</option>
-              <option>Income</option>
-              <option>Expense</option>
-              <option>Transfer</option>
+              <option>{m.transactions.allTypes}</option><option>{m.common.income}</option><option>{m.common.expense}</option><option>{m.common.transfer}</option>
             </select>
             <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-600">
-              <option>December 2026</option>
-              <option>November 2026</option>
+              <option>December 2026</option><option>November 2026</option>
             </select>
-            <Link href="/transactions/new" className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs md:text-sm font-medium text-white hover:bg-teal-800">
-              <IconPlus size={16} stroke={1.8} />
-              Add transaction
-            </Link>
+            <ButtonLink href="/transactions/new" variant="primary" icon={<IconPlus size={16} stroke={1.8} />}>{m.common.addTransaction}</ButtonLink>
           </div>
         </div>
 
-        <div className="overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-[680px] text-left text-xs md:text-sm">
-            <thead className="bg-slate-50 text-xs md:text-sm uppercase tracking-wide text-slate-500">
+        <TableWrap>
+          <Table minWidth="min-w-[680px]">
+            <TableHead>
               <tr>
-                <th className="px-5 py-3 font-semibold">Date</th>
-                <th className="px-5 py-3 font-semibold">Description</th>
-                <th className="px-5 py-3 font-semibold">Category</th>
-                <th className="px-5 py-3 font-semibold">Account</th>
-                <th className="px-5 py-3 font-semibold">Type</th>
-                <th className="px-5 py-3 text-right font-semibold">Amount</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
+                <Th>{m.common.date}</Th><Th>{m.common.description}</Th><Th>{m.common.category}</Th><Th>{m.common.account}</Th><Th>{m.common.type}</Th><Th align="right">{m.common.amount}</Th><Th>{m.common.status}</Th>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+            </TableHead>
+            <TableBody>
               {transactions.map((t) => (
                 <tr key={t.id} className="hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.date}</td>
-                  <td className="px-5 py-3.5">
+                  <Td className="whitespace-nowrap text-slate-600">{t.date}</Td>
+                  <Td>
                     <p className="font-medium text-slate-900">{t.description}</p>
-                    <p className="mt-0.5 text-xs md:text-sm text-slate-400">{t.id}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.category}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{t.account}</td>
-                  <td className="px-5 py-3.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs md:text-sm font-medium ${
-                      t.type === "Income" ? "bg-emerald-50 text-emerald-700" : t.type === "Expense" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-700"
-                    }`}>
-                      {t.type}
-                    </span>
-                  </td>
-                  <td className={`whitespace-nowrap px-5 py-3.5 text-right font-semibold ${
-                    t.type === "Transfer"
-                      ? "text-slate-700"
-                      : t.amount > 0
-                      ? "text-emerald-600"
-                      : t.amount < 0
-                      ? "text-rose-600"
-                      : "text-slate-700"
-                  }`}>
+                    <p className="mt-0.5 text-xs text-slate-400 md:text-sm">{t.id}</p>
+                  </Td>
+                  <Td className="whitespace-nowrap text-slate-600">{t.category}</Td>
+                  <Td className="whitespace-nowrap text-slate-600">{t.account}</Td>
+                  <Td><Badge tone={typeTone[t.type]}>{t.type === "Income" ? m.common.income : t.type === "Expense" ? m.common.expense : m.common.transfer}</Badge></Td>
+                  <Td align="right" className={`font-semibold ${t.type === "Transfer" ? "text-slate-700" : t.amount > 0 ? "text-emerald-600" : t.amount < 0 ? "text-rose-600" : "text-slate-700"}`}>
                     {t.type === "Transfer" ? formatIDR(Math.abs(t.amount)) : t.amount > 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-emerald-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      {t.status}
-                    </span>
-                  </td>
+                  </Td>
+                  <Td><StatusDot label={t.status === "Posted" ? m.common.posted : t.status} /></Td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+        </TableWrap>
+        <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500 md:text-sm">
+          <p>{format(m.transactions.showing, { count: transactions.length })}</p>
+          <p>{m.transactions.postedLocked}</p>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs md:text-sm text-slate-500">
-          <p>Showing {transactions.length} transactions</p>
-          <p>Posted entries are locked (placeholder)</p>
-        </div>
-      </section>
+      </Card>
     </AppShell>
   );
 }
-
-
-

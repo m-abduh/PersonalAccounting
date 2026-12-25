@@ -12,6 +12,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react";
 import { navItems, type NavItem } from "./data";
+import { useLocale } from "@/lib/i18n";
 
 type MenuProps = {
   active: string;
@@ -30,10 +31,22 @@ const icons: Record<NavItem["icon"], typeof IconLayoutDashboard> = {
 };
 
 export function Menu({ active, onNavigate }: MenuProps) {
+  const { m } = useLocale();
+  const labels: Record<NavItem["icon"], string> = {
+    dashboard: m.nav.dashboard,
+    accounts: m.nav.accounts,
+    transactions: m.nav.transactions,
+    budgets: m.nav.budgets,
+    assets: m.nav.assetsLiabilities,
+    accounting: m.nav.accounting,
+    reports: m.nav.reports,
+    settings: m.nav.settings,
+  };
+
   return (
     <nav className="px-3 py-4">
-      <p className="px-3 pb-2 text-xs font-medium uppercase tracking-[0.12em] text-slate-400 md:text-sm">
-        Main menu
+      <p className="px-3 pb-2 text-xs font-medium text-slate-400 md:text-sm">
+        {m.nav.mainMenu}
       </p>
       <ul className="space-y-1">
         {navItems.map((item) => {
@@ -55,7 +68,7 @@ export function Menu({ active, onNavigate }: MenuProps) {
                   stroke={1.8}
                   className={isActive ? "text-teal-700" : "text-slate-400"}
                 />
-                <span className="font-medium">{item.label}</span>
+                <span className="font-medium">{labels[item.icon]}</span>
               </Link>
             </li>
           );

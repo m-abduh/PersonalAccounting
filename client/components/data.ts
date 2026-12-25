@@ -347,13 +347,21 @@ export const equityChanges = {
   ],
 };
 
+function idr(n: number) {
+  return "Rp " + n.toLocaleString("id-ID");
+}
+
 export const financialNotes = [
-  { no: "1", title: "Basis of preparation", content: "These financial statements are prepared on a cash basis for personal financial tracking (placeholder). Currency is Indonesian Rupiah (IDR)." },
-  { no: "2", title: "Cash and cash equivalents", content: "Cash includes Cash on Hand, BCA, Mandiri, and GoPay. Total computed from transactions." },
-  { no: "3", title: "Income recognition", content: "Income is recognized when received. Main sources: Salary Income and Freelance Income." },
-  { no: "4", title: "Liabilities", content: "Personal Loan outstanding Rp 10.000.000 (due 2027-08-15). Credit Card Payable Rp 4.500.000 (due 2027-01-02)." },
-  { no: "5", title: "Equity movement", content: "Net income for the period computed from transactions. Owner withdrawal/loan repayment reduces retained earnings." },
-  { no: "6", title: "Subsequent events", content: "No material subsequent events identified as of the report date (placeholder)." },
+  { no: "1", title: "Informasi umum & pernyataan kepatuhan", content: "PersonalAccounting (personal workspace, milik Ibrahim, Indonesia) menyelenggarakan pencatatan keuangan pribadi. Catatan ini disusun untuk periode 1-21 Desember 2026 (mata uang penyajian IDR, pembulatan rupiah penuh) dan disajikan mengikuti struktur umum PSAK 201 Penyajian Laporan Keuangan, secara sederhana dan sebatas yang material untuk pencatatan personal (bukan laporan keuangan bertujuan umum/laporan audit)." },
+  { no: "2", title: "Dasar penyusunan & pengukuran", content: "Disusun atas dasar akrual sederhana dengan asumsi kelangsungan kegiatan berkelanjutan. Dasar pengukuran: biaya historis; kas dan saldo bank dicatat sebesar nilai nominal; aset tetap dicatat sebesar estimasi nilai perolehan/nilai wajar awal (placeholder, belum disusutkan); kewajiban dicatat sebesar saldo yang masih harus diselesaikan." },
+  { no: "3", title: "Kebijakan akuntansi signifikan", content: "Kas & setara kas: Kas, BCA, Mandiri, GoPay. Pengakuan pendapatan: saat diterima/diperoleh (gaji, freelance). Pengakuan beban: saat terjadi/dibayar (makanan, transport, utilitas, hiburan, lainnya). Aset tetap: property & vehicle sebagai estimasi, tidak disusutkan. Kewajiban: pinjaman & kartu kredit diakui sebesar saldo terutang; pembayaran pokok/cicilan mengurangi saldo kewajiban." },
+  { no: "4", title: "Pertimbangan, estimasi, dan asumsi", content: "Estimasi utama: nilai Property (Rp 60.000.000) dan Vehicle (Rp 15.000.000) adalah estimasi manual (bukan penilaian independen) dan dapat berubah. Pengeluaran yang belum berkategori dipetakan ke kategori terdekat; tidak ada sumber ketidakpastian estimasi lain yang diperkirakan menimbulkan penyesuaian material." },
+  { no: "5", title: "Rincian kas dan setara kas", content: `Saldo per 21 Des 2026: Cash ${idr(accountBalance("Cash"))}, BCA ${idr(accountBalance("BCA"))}, Mandiri ${idr(accountBalance("Mandiri"))}, GoPay ${idr(accountBalance("GoPay"))}; total kas & bank ${idr(totalCashBank())} (lihat Laporan Posisi Keuangan/Arus Kas).` },
+  { no: "6", title: "Rincian aset tetap", content: `Property ${idr(fixedAssets.find((a) => a.name === "Property")?.value ?? 0)} (tempat tinggal, estimasi) dan Vehicle ${idr(fixedAssets.find((a) => a.name === "Vehicle")?.value ?? 0)} (sepeda motor) — total ${idr(totalFixedAssets())}. Tidak ada perolehan/pelepasan pada periode berjalan.` },
+  { no: "7", title: "Rincian kewajiban", content: `Personal Loan saldo awal ${idr(liabilities.find((l) => l.name === "Personal Loan")?.outstanding ?? 0)}, pembayaran periode ini ${idr(spentByCategory("Loan Repayment"))}, saldo terutang ${idr(liabilityBalance("Personal Loan"))} (jatuh tempo 2027-08-15). Credit Card Payable ${idr(liabilityBalance("Credit Card"))} (jatuh tempo 2027-01-02). Tidak ada keterlambatan pembayaran.` },
+  { no: "8", title: "Rincian ekuitas", content: `Modal awal (opening equity) ${idr(openingEquity())}; laba bersih periode berjalan ${idr(netIncome())}; tidak ada setoran/prive; saldo ekuitas akhir ${idr(currentEquity())} (lihat Laporan Perubahan Ekuitas).` },
+  { no: "9", title: "Transaksi pihak berelasi, komitmen & kontinjensi", content: "Tidak ada transaksi pihak berelasi, komitmen kontraktual signifikan, maupun liabilitas kontinjensi yang material pada periode ini." },
+  { no: "10", title: "Peristiwa setelah periode pelaporan", content: "Tidak ada peristiwa setelah 21 Desember 2026 yang memerlukan penyesuaian atau pengungkapan sampai catatan ini disusun (placeholder)." },
 ];
 
 export const reportList = [

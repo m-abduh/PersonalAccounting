@@ -1,24 +1,15 @@
 "use client";
 
 import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
+  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 import { cashFlowBars, expenseBreakdown, netWorthPoints, accountDistribution } from "./data";
+import { useLocale } from "@/lib/i18n";
 
 const axis = { fontSize: 12, fill: "#64748b" };
 
 export function IncomeExpenseChart() {
+  const { m } = useLocale();
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -29,7 +20,7 @@ export function IncomeExpenseChart() {
           <Tooltip
             cursor={{ fill: "#f8fafc" }}
             contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-            formatter={(value, name) => [`Rp ${Number(value ?? 0)} jt`, name === "income" ? "Income" : "Expenses"]}
+            formatter={(value, name) => [`Rp ${Number(value ?? 0)} jt`, name === "income" ? m.common.income : m.common.expense]}
           />
           <Bar dataKey="income" name="income" fill="#0f766e" radius={[6, 6, 0, 0]} maxBarSize={34} />
           <Bar dataKey="expense" name="expense" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={34} />
@@ -40,33 +31,29 @@ export function IncomeExpenseChart() {
 }
 
 export function ExpenseDonutChart() {
+  const { m } = useLocale();
   const total = expenseBreakdown.reduce((s, i) => s + i.value, 0);
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold sm:text-lg text-slate-900">Expense breakdown</h2>
-          <p className="mt-1 text-xs md:text-sm text-slate-500">Current month composition</p>
+          <h2 className="text-base font-semibold sm:text-lg text-slate-900">{m.dashboard.expenseBreakdown}</h2>
+          <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.currentMonthComposition}</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">December 2026</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">{m.dashboard.periodLabel}</span>
       </div>
       <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
         <div className="relative h-48 w-48 shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie data={expenseBreakdown} dataKey="value" nameKey="label" innerRadius={58} outerRadius={80} paddingAngle={2} stroke="none">
-                {expenseBreakdown.map((entry) => (
-                  <Cell key={entry.label} fill={entry.color} />
-                ))}
+                {expenseBreakdown.map((entry) => (<Cell key={entry.label} fill={entry.color} />))}
               </Pie>
-              <Tooltip
-                contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-                formatter={(value, name) => [`${Number(value ?? 0)}%`, String(name ?? "")]}
-              />
+              <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value, name) => [`${Number(value ?? 0)}%`, String(name ?? "")]} />
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-xs md:text-sm text-slate-500">Total</p>
+            <p className="text-xs md:text-sm text-slate-500">{m.common.total}</p>
             <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 7,8 jt</p>
           </div>
         </div>
@@ -83,7 +70,7 @@ export function ExpenseDonutChart() {
               </div>
             </div>
           ))}
-          <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% allocated</div>
+          <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% {m.dashboard.allocated}</div>
         </div>
       </div>
     </div>
@@ -91,6 +78,7 @@ export function ExpenseDonutChart() {
 }
 
 export function NetWorthChart() {
+  const { m } = useLocale();
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -104,10 +92,7 @@ export function NetWorthChart() {
           <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" vertical={false} />
           <XAxis dataKey="month" tickLine={false} axisLine={false} tick={axis} />
           <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => `${v}`} width={36} domain={["dataMin - 2", "dataMax + 2"]} />
-          <Tooltip
-            contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-            formatter={(value) => [`Rp ${Number(value ?? 0)} jt`, "Net worth"]}
-          />
+          <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value) => [`Rp ${Number(value ?? 0)} jt`, m.assets.netWorth]} />
           <Area type="monotone" dataKey="value" stroke="#0f766e" strokeWidth={2.5} fill="url(#nwFill)" dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }} activeDot={{ r: 5 }} />
         </AreaChart>
       </ResponsiveContainer>
@@ -116,6 +101,7 @@ export function NetWorthChart() {
 }
 
 export function AccountDistributionChart() {
+  const { m } = useLocale();
   const total = accountDistribution.reduce((s, i) => s + i.value, 0);
   return (
     <div className="mt-6 flex min-w-0 flex-col items-center">
@@ -123,18 +109,13 @@ export function AccountDistributionChart() {
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={accountDistribution} dataKey="value" nameKey="label" innerRadius={54} outerRadius={74} paddingAngle={2} stroke="none">
-              {accountDistribution.map((entry) => (
-                <Cell key={entry.label} fill={entry.color} />
-              ))}
+              {accountDistribution.map((entry) => (<Cell key={entry.label} fill={entry.color} />))}
             </Pie>
-            <Tooltip
-              contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-              formatter={(value, name) => [`${Number(value ?? 0)}%`, String(name ?? "")]}
-            />
+            <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value, name) => [`${Number(value ?? 0)}%`, String(name ?? "")]} />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <p className="text-xs md:text-sm text-slate-500">Total</p>
+          <p className="text-xs md:text-sm text-slate-500">{m.common.total}</p>
           <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 20 jt</p>
         </div>
       </div>
@@ -148,9 +129,8 @@ export function AccountDistributionChart() {
             <span className="shrink-0 font-medium text-slate-800">{item.value}%</span>
           </div>
         ))}
-        <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% of balance</div>
+        <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% {m.accounts.ofBalance}</div>
       </div>
     </div>
   );
 }
-

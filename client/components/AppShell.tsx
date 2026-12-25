@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconX, IconPlus, IconBell } from "@tabler/icons-react";
+import { IconX, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu } from "./Menu";
 import { Sidebar } from "./Sidebar";
+import { useLocale } from "@/lib/i18n";
 
 type AppShellProps = {
   active: string;
@@ -16,25 +18,28 @@ type AppShellProps = {
 export function AppShell({ active, title, subtitle, children }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
-
-  const close = () => {
-    openButtonRef.current?.focus();
-    setOpen(false);
-  };
+  const pathname = usePathname();
+  const { m } = useLocale();
+  const showFab = pathname !== "/transactions/new";
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => openButtonRef.current?.focus());
+  };
+
   return (
-    <div className="h-screen overflow-hidden bg-[#f5f7fa] text-slate-900">
+    <div className="h-screen overflow-hidden bg-[#F7F8FA] text-slate-900">
       <div className="flex h-full">
-        <aside className="hidden w-[260px] shrink-0 border-r border-slate-200 lg:block">
+        <aside className="hidden w-[260px] shrink-0 border-r border-slate-200 bg-white lg:block">
           <Sidebar active={active} />
         </aside>
 
@@ -48,20 +53,24 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
             aria-label="Close menu"
             tabIndex={open ? 0 : -1}
             onClick={close}
-            className={`absolute inset-0 bg-slate-900/40 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 bg-slate-900/35 transition-opacity duration-200 ${
+              open ? "opacity-100" : "opacity-0"
+            }`}
           />
           <aside
             id="mobile-nav"
-            className={`absolute inset-y-0 left-0 flex w-[min(19rem,calc(100vw-3.5rem))] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out ${open ? "translate-x-0" : "-translate-x-full"}`}
+            className={`absolute inset-y-0 left-0 flex w-[min(84vw,320px)] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out ${
+              open ? "translate-x-0" : "-translate-x-full"
+            }`}
           >
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-base font-bold text-white shadow-sm">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">
                   PA
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-slate-900">Personal Accounting</p>
-                  <p className="truncate text-xs md:text-sm text-slate-500">Personal workspace</p>
+                  <p className="truncate text-base font-semibold text-slate-900">{m.app.name}</p>
+                  <p className="truncate text-xs md:text-sm text-slate-500">{m.app.workspace}</p>
                 </div>
               </div>
               <button
@@ -87,12 +96,16 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-base font-medium text-white hover:bg-teal-800"
               >
                 <IconPlus size={16} stroke={1.8} />
-                <span>Add transaction</span>
+                <span>{m.common.addTransaction}</span>
               </Link>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <p className="text-xs md:text-sm font-medium text-slate-700">Signed in as</p>
-                <p className="mt-1 text-base font-semibold text-slate-900">Ibrahim</p>
-                <p className="mt-0.5 text-xs md:text-sm text-slate-500">ibrahim@example.com</p>
+              <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">
+                  IM
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-900">Ibrahim</p>
+                  <p className="truncate text-xs text-slate-500 md:text-sm">ibrahim@example.com</p>
+                </div>
               </div>
             </div>
           </aside>
@@ -106,14 +119,13 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                   ref={openButtonRef}
                   type="button"
                   onClick={() => setOpen(true)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"
                   aria-label="Open menu"
-                  aria-expanded={open}
                   aria-controls="mobile-nav"
+                  aria-expanded={open}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 8h16" />
-                    <path d="M4 16h10" />
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <path d="M4 7h16M4 12h16" />
                   </svg>
                 </button>
                 <div className="min-w-0">
@@ -123,19 +135,12 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
               </div>
 
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <button
-                  type="button"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                  aria-label="Notifications"
-                >
-                  <IconBell size={18} stroke={1.8} />
-                </button>
                 <Link
                   href="/transactions/new"
                   className="hidden items-center gap-2 rounded-lg bg-teal-700 px-3.5 py-2 text-base font-medium text-white hover:bg-teal-800 sm:inline-flex"
                 >
                   <IconPlus size={16} stroke={1.8} />
-                  <span>Add transaction</span>
+                  <span>{m.common.addTransaction}</span>
                 </Link>
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs md:text-sm font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
                   IM
@@ -144,9 +149,19 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
             </div>
           </header>
 
-          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          <main className={`min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 ${showFab ? "pb-24 sm:pb-6" : ""}`}>
             <div className="mx-auto max-w-[1400px] space-y-6">{children}</div>
           </main>
+
+          {showFab ? (
+            <Link
+              href="/transactions/new"
+              className="fixed bottom-5 right-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg shadow-teal-700/25 transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 sm:hidden"
+              aria-label={m.common.addTransaction}
+            >
+              <IconPlus size={24} stroke={1.8} />
+            </Link>
+          ) : null}
         </div>
       </div>
     </div>

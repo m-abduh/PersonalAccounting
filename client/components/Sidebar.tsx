@@ -1,4 +1,7 @@
+"use client";
+
 import { Menu } from "./Menu";
+import { useLocale } from "@/lib/i18n";
 
 type SidebarProps = {
   active: string;
@@ -8,6 +11,7 @@ type SidebarProps = {
 };
 
 export function Sidebar({ active, className = "", onNavigate, showBrand = true }: SidebarProps) {
+  const { m } = useLocale();
   return (
     <div className={`flex h-full flex-col bg-white ${className}`}>
       {showBrand ? (
@@ -16,8 +20,8 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true }
             PA
           </div>
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-slate-900">Personal Accounting</p>
-            <p className="truncate text-xs md:text-sm text-slate-500">Personal workspace</p>
+            <p className="truncate text-base font-semibold text-slate-900">{m.app.name}</p>
+            <p className="truncate text-xs md:text-sm text-slate-500">{m.app.workspace}</p>
           </div>
         </div>
       ) : null}
@@ -27,10 +31,14 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true }
       </div>
 
       <div className="border-t border-slate-200 p-4">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <p className="text-xs md:text-sm font-medium text-slate-700">Signed in as</p>
-          <p className="mt-1 text-base font-semibold text-slate-900">Ibrahim</p>
-          <p className="mt-0.5 text-xs md:text-sm text-slate-500">ibrahim@example.com</p>
+        <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">
+            IM
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-slate-900">Ibrahim</p>
+            <p className="truncate text-xs text-slate-500 md:text-sm">ibrahim@example.com</p>
+          </div>
         </div>
       </div>
     </div>

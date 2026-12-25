@@ -91,7 +91,7 @@ export default function SettingsPage() {
       <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-teal-700 shadow-sm">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-xs font-bold text-teal-700 shadow-sm">
               <IconBrain size={16} stroke={1.8} />
             </div>
             <div className="min-w-0">
@@ -102,7 +102,7 @@ export default function SettingsPage() {
           <div className="mt-3 sm:mt-0">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input type="checkbox" className="rounded border-slate-300 text-teal-600 focus:ring-teal-500" defaultChecked />
-              <span className="text-sm font-medium text-slate-700">Izinkan analisis AI</span>
+              <span className="text-xs font-medium text-slate-700">Izinkan analisis AI</span>
             </label>
           </div>
         </div>

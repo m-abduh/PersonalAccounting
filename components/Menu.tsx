@@ -11,7 +11,7 @@ import {
   IconReportAnalytics,
   IconSettings,
 } from "@tabler/icons-react";
-import { navItems, type NavItem } from "./data";
+import { navItems, type NavItem } from "@/lib/finance";
 import { useLocale } from "@/lib/i18n";
 
 type MenuProps = {

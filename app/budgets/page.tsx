@@ -1,39 +1,43 @@
 "use client";
 
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { budgets, spentByCategory } from "@/components/data";
-import { formatIDR } from "@/components/format";
+import { useFinance } from "@/lib/finance";
+import { formatCurrency } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, Button, ProgressBar, progressTone } from "@/components/ui";
 import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabler/icons-react";
+import { BudgetFormModal } from "@/components/FormModals";
 import { useLocale, format } from "@/lib/i18n";
 
 export default function BudgetsPage() {
   const { m } = useLocale();
-  const rows = budgets.map((b) => ({ ...b, spent: spentByCategory(b.category), pct: Math.round((spentByCategory(b.category) / b.budget) * 100) }));
+  const [open, setOpen] = useState(false);
+  const { budgets, spentByCategory } = useFinance();
+  const rows = budgets.map((b) => ({ ...b, spent: spentByCategory(b.category), pct: b.budget > 0 ? Math.round((spentByCategory(b.category) / b.budget) * 100) : 0 }));
   const totalBudget = rows.reduce((s, b) => s + b.budget, 0);
   const totalSpent = rows.reduce((s, b) => s + b.spent, 0);
   const remaining = totalBudget - totalSpent;
   const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
-  const riskiest = [...rows].sort((a, b) => b.pct - a.pct)[0];
+  const riskiest = [...rows].sort((a, b) => b.pct - a.pct)[0] || { category: "-", pct: 0 };
   const overCount = rows.filter((b) => b.pct >= 85).length;
 
   return (
     <AppShell active="/budgets" title={m.budgets.title} subtitle={m.budgets.subtitle}>
-      <AIAdvisor
+      <AIAdvisor context="budgets"
         summary={`${riskiest.category} is the tightest category (${riskiest.pct}% used). ${overCount} categories are near/over limit — reallocate remaining budget before month end.`}
         insights={[
           { label: "Tightest", value: `${riskiest.category} ${riskiest.pct}%`, tone: riskiest.pct >= 100 ? "warn" : "neutral" },
-          { label: "Remaining", value: formatIDR(remaining), tone: remaining > 0 ? "good" : "warn" },
+          { label: "Remaining", value: formatCurrency(remaining), tone: remaining > 0 ? "good" : "warn" },
           { label: "At risk", value: `${overCount}/${rows.length}`, tone: overCount > 0 ? "warn" : "good" },
         ]}
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.budgets.totalBudget} value={formatIDR(totalBudget)} note="December 2026" tone="neutral" icon={IconTargetArrow} />
-        <StatCard label={m.budgets.totalSpent} value={formatIDR(totalSpent)} note={`${pct}%`} tone="negative" icon={IconReceipt2} />
-        <StatCard label={m.budgets.remaining} value={formatIDR(remaining)} note={m.budgets.availableToSpend} tone="positive" valueTone="positive" icon={IconPigMoney} />
+        <StatCard label={m.budgets.totalBudget} value={formatCurrency(totalBudget)} note="December 2026" tone="neutral" icon={IconTargetArrow} />
+        <StatCard label={m.budgets.totalSpent} value={formatCurrency(totalSpent)} note={`${pct}%`} tone="negative" icon={IconReceipt2} />
+        <StatCard label={m.budgets.remaining} value={formatCurrency(remaining)} note={m.budgets.availableToSpend} tone="positive" valueTone="positive" icon={IconPigMoney} />
         <StatCard label={m.budgets.categories} value={String(budgets.length)} note={m.budgets.activeBudgetCategories} tone="neutral" icon={IconCategory} />
       </section>
 
@@ -42,7 +46,7 @@ export default function BudgetsPage() {
           <CardHeader
             title={m.budgets.categoryBudgets}
             subtitle={m.budgets.budgetVsActual}
-            action={<Button variant="primary" className="w-full sm:w-auto">{m.budgets.createBudget}</Button>}
+            action={<Button variant="primary" className="w-full sm:w-auto" onClick={() => setOpen(true)}>{m.budgets.createBudget}</Button>}
           />
           <TableWrap>
             <Table minWidth="min-w-[760px]">
@@ -61,9 +65,9 @@ export default function BudgetsPage() {
                     <tr key={b.category} className="hover:bg-slate-50/70">
                       <Td className="font-medium text-slate-900">{b.category}</Td>
                       <Td className="text-slate-600">{b.period}</Td>
-                      <Td align="right" className="text-slate-700">{formatIDR(b.budget)}</Td>
-                      <Td align="right" className="font-medium text-slate-900">{formatIDR(spentByCategory(b.category))}</Td>
-                      <Td align="right" className="text-slate-700">{formatIDR(rem)}</Td>
+                      <Td align="right" className="text-slate-700">{formatCurrency(b.budget)}</Td>
+                      <Td align="right" className="font-medium text-slate-900">{formatCurrency(spentByCategory(b.category))}</Td>
+                      <Td align="right" className="text-slate-700">{formatCurrency(rem)}</Td>
                       <Td>
                         <div className="flex items-center gap-3">
                           <div className="w-28"><ProgressBar value={usedPct} tone={tone} /></div>
@@ -89,9 +93,9 @@ export default function BudgetsPage() {
             </div>
             <div className="mt-4"><ProgressBar value={pct} tone="teal" className="h-3" /></div>
             <div className="mt-4 space-y-3 text-xs md:text-sm">
-              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.budget}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatIDR(totalBudget)}</span></div>
-              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.spent}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatIDR(totalSpent)}</span></div>
-              <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3"><span className="min-w-0 text-slate-500">{m.budgets.remaining}</span><span className="shrink-0 whitespace-nowrap font-semibold text-emerald-600">{formatIDR(remaining)}</span></div>
+              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.budget}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatCurrency(totalBudget)}</span></div>
+              <div className="flex items-center justify-between gap-4"><span className="min-w-0 text-slate-500">{m.budgets.spent}</span><span className="shrink-0 whitespace-nowrap font-medium text-slate-900">{formatCurrency(totalSpent)}</span></div>
+              <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3"><span className="min-w-0 text-slate-500">{m.budgets.remaining}</span><span className="shrink-0 whitespace-nowrap font-semibold text-emerald-600">{formatCurrency(remaining)}</span></div>
             </div>
           </div>
           <div className="mt-6 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-100">
@@ -100,6 +104,7 @@ export default function BudgetsPage() {
           </div>
         </Card>
       </section>
+      <BudgetFormModal open={open} onClose={() => setOpen(false)} />
     </AppShell>
   );
 }

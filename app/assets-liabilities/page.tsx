@@ -1,22 +1,28 @@
 "use client";
 
+import { useState } from "react";
+
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { NetWorthChart } from "@/components/Charts";
-import { fixedAssets, liabilities, allAccountBalances, totalAssets, totalLiabilities, netWorth, liabilityBalance } from "@/components/data";
+import { useFinance } from "@/lib/finance";
 import { AIAdvisor } from "@/components/AIAdvisor";
-import { formatIDR } from "@/components/format";
+import { formatCurrency } from "@/components/format";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Button } from "@/components/ui";
 import { IconBuildingEstate, IconCreditCard, IconScale, IconPercentage } from "@tabler/icons-react";
+import { AssetFormModal, LiabilityFormModal } from "@/components/FormModals";
 import { useLocale, format } from "@/lib/i18n";
 
 export default function AssetsLiabilitiesPage() {
   const { m } = useLocale();
+  const [assetOpen, setAssetOpen] = useState(false);
+  const [liabilityOpen, setLiabilityOpen] = useState(false);
+  const { fixedAssets, liabilities, allAccountBalances, totalAssets, totalLiabilities, netWorth, liabilityBalance } = useFinance();
   const totalAssetsValue = totalAssets();
   const totalLiabilitiesValue = totalLiabilities();
   const netWorthValue = netWorth();
   const debtRatio = totalAssetsValue > 0 ? ((totalLiabilitiesValue / totalAssetsValue) * 100).toFixed(1) : "0.0";
-  const nearest = [...liabilities].sort((a, b) => a.due.localeCompare(b.due))[0];
+  const nearest = [...liabilities].sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""))[0] || { name: "-", dueDate: null };
 
   const assetRows = [
     ...allAccountBalances().map((a) => ({ name: a.name, category: "Cash & Bank", value: a.balance, note: "" })),
@@ -25,19 +31,19 @@ export default function AssetsLiabilitiesPage() {
 
   return (
     <AppShell active="/assets-liabilities" title={m.assets.title} subtitle={m.assets.subtitle}>
-      <AIAdvisor
-        summary={`Debt ratio ${debtRatio}% (aman di bawah 40%). Kewajiban terdekat: ${nearest.name} jatuh tempo ${nearest.due} â€” siapkan dana agar cash flow tetap aman.`}
+      <AIAdvisor context="assets-liabilities"
+        summary={`Debt ratio ${debtRatio}%. Nearest liability: ${nearest.name} due ${nearest.dueDate || "-"}.`}
         insights={[
           { label: "Debt ratio", value: `${debtRatio}%`, tone: Number(debtRatio) < 40 ? "good" : "warn" },
-          { label: "Next due", value: nearest.due, tone: "warn" },
-          { label: "Net worth", value: formatIDR(netWorthValue), tone: "good" },
+          { label: "Next due", value: nearest.dueDate || "-", tone: "warn" },
+          { label: "Net worth", value: formatCurrency(netWorthValue), tone: "good" },
         ]}
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.assets.totalAssets} value={formatIDR(totalAssetsValue)} note={m.assets.cashBankFixed} tone="positive" icon={IconBuildingEstate} />
-        <StatCard label={m.assets.totalLiabilities} value={formatIDR(totalLiabilitiesValue)} note={m.assets.activeObligations.replace("{count}", String(liabilities.length))} tone="negative" valueTone="negative" icon={IconCreditCard} />
-        <StatCard label={m.assets.netWorth} value={formatIDR(netWorthValue)} note={m.assets.assetsMinusLiabilities} tone="neutral" valueTone="teal" icon={IconScale} />
+        <StatCard label={m.assets.totalAssets} value={formatCurrency(totalAssetsValue)} note={m.assets.cashBankFixed} tone="positive" icon={IconBuildingEstate} />
+        <StatCard label={m.assets.totalLiabilities} value={formatCurrency(totalLiabilitiesValue)} note={m.assets.activeObligations.replace("{count}", String(liabilities.length))} tone="negative" valueTone="negative" icon={IconCreditCard} />
+        <StatCard label={m.assets.netWorth} value={formatCurrency(netWorthValue)} note={m.assets.assetsMinusLiabilities} tone="neutral" valueTone="teal" icon={IconScale} />
         <StatCard label={m.assets.debtRatio} value={`${debtRatio}%`} note={m.assets.liabilitiesToAssets} tone="neutral" icon={IconPercentage} />
       </section>
 
@@ -82,7 +88,7 @@ export default function AssetsLiabilitiesPage() {
 
       <section className="grid gap-6 xl:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader title={m.assets.assets} subtitle={m.assets.assetsAndValues} action={<Button className="w-full sm:w-auto">{m.assets.addAsset}</Button>} />
+          <CardHeader title={m.assets.assets} subtitle={m.assets.assetsAndValues} action={<Button className="w-full sm:w-auto" onClick={() => setAssetOpen(true)}>{m.assets.addAsset}</Button>} />
           <TableWrap>
             <Table minWidth="min-w-[520px]">
               <TableHead>
@@ -96,7 +102,7 @@ export default function AssetsLiabilitiesPage() {
                       {a.note ? <p className="mt-0.5 text-xs text-slate-400 md:text-sm">{a.note}</p> : null}
                     </Td>
                     <Td className="text-slate-600">{a.category}</Td>
-                    <Td align="right" className="font-medium text-slate-900">{formatIDR(a.value)}</Td>
+                    <Td align="right" className="font-medium text-slate-900">{formatCurrency(a.value)}</Td>
                   </tr>
                 ))}
               </TableBody>
@@ -105,7 +111,7 @@ export default function AssetsLiabilitiesPage() {
         </Card>
 
         <Card className="min-w-0">
-          <CardHeader title={m.assets.liabilities} subtitle={m.assets.debtsOwed} action={<Button className="w-full sm:w-auto">{m.assets.addLiability}</Button>} />
+          <CardHeader title={m.assets.liabilities} subtitle={m.assets.debtsOwed} action={<Button className="w-full sm:w-auto" onClick={() => setLiabilityOpen(true)}>{m.assets.addLiability}</Button>} />
           <TableWrap>
             <Table minWidth="min-w-[560px]">
               <TableHead>
@@ -119,8 +125,8 @@ export default function AssetsLiabilitiesPage() {
                       <p className="mt-0.5 text-xs text-emerald-600 md:text-sm">{l.status}</p>
                     </Td>
                     <Td className="text-slate-600">{l.type}</Td>
-                    <Td className="whitespace-nowrap text-slate-600">{l.due}</Td>
-                    <Td align="right" className="font-medium text-rose-600">{formatIDR(liabilityBalance(l.name))}</Td>
+                    <Td className="whitespace-nowrap text-slate-600">{l.dueDate || "-"}</Td>
+                    <Td align="right" className="font-medium text-rose-600">{formatCurrency(liabilityBalance(l.name))}</Td>
                   </tr>
                 ))}
               </TableBody>

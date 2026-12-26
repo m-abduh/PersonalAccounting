@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { incomeStatement, balanceSheet, cashFlow, equityChanges, financialNotes } from "@/components/data";
-import { formatIDR } from "@/components/format";
+import { useFinance } from "@/lib/finance";
+import { formatCurrency } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
+import { api } from "@/lib/api";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, TabNav } from "@/components/ui";
 import { IconTrendingUp, IconScale, IconCashBanknote, IconBrain, IconReportMoney, IconChartPie, IconArrowsExchange, IconFileDescription } from "@tabler/icons-react";
 import { useLocale } from "@/lib/i18n";
+
+type AiResult = { summary: string; insights: { label: string; value: string; tone?: "good" | "warn" | "neutral" }[]; source?: string; configured?: boolean };
 
 type ReportKey = "balance-sheet" | "income-statement" | "equity-changes" | "cash-flow" | "notes" | "ai-analysis";
 
@@ -25,13 +28,13 @@ function Rows({ items, label, totalLabel }: { items: { name: string; amount: num
         {items.map((r) => (
           <div key={r.name} className="flex items-center justify-between gap-4 py-2 text-xs md:text-sm">
             <span className="min-w-0 pr-2 text-slate-600">{r.name}</span>
-            <span className="shrink-0 whitespace-nowrap font-medium text-slate-800">{formatIDR(r.amount)}</span>
+            <span className="shrink-0 whitespace-nowrap font-medium text-slate-800">{formatCurrency(r.amount)}</span>
           </div>
         ))}
       </div>
       <div className="mt-2 flex items-center justify-between gap-4 border-t border-slate-100 pt-3 text-xs md:text-sm">
         <span className="min-w-0 font-semibold text-slate-900">{totalLabel} {label}</span>
-        <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900">{formatIDR(total)}</span>
+        <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900">{formatCurrency(total)}</span>
       </div>
     </div>
   );
@@ -52,8 +55,8 @@ function ReportHeading({ kicker, title, subtitle, badge }: { kicker: string; tit
 
 export default function ReportsPage() {
   const { m, locale } = useLocale();
+  const { incomeStatement, balanceSheet, cashFlow, equityChanges, financialNotes, dataVersion, user } = useFinance();
   const [active, setActive] = useState<ReportKey>("balance-sheet");
-
   const totalIncome = sum(incomeStatement.income);
   const totalExpenses = sum(incomeStatement.expenses);
   const netIncome = totalIncome - totalExpenses;
@@ -88,8 +91,29 @@ export default function ReportsPage() {
     { key: "ai-analysis" as const, label: m.reports.aiAnalysisTab, icon: reportIcon["ai-analysis"] },
   ];
 
-  const topExpense = [...incomeStatement.expenses].sort((a, b) => b.amount - a.amount)[0];
+  const topExpense = [...(incomeStatement.expenses ?? [])].sort((a, b) => b.amount - a.amount)[0] ?? { name: "-", amount: 0 };
   const savingsRate = totalIncome > 0 ? Math.round((netIncome / totalIncome) * 100) : 0;
+
+  const [ai, setAi] = useState<AiResult | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  useEffect(() => {
+    if (active !== "ai-analysis") return;
+    if (typeof window !== "undefined" && localStorage.getItem("pa_ai_enabled") === "false") {
+      setAi({ summary: locale === "id" ? "Analisis AI dinonaktifkan di Pengaturan." : "AI analysis is disabled in Settings.", insights: [], source: "disabled" });
+      return;
+    }
+    let cancelled = false;
+    setAiLoading(true);
+    api.post<AiResult>("/ai/analyze", { context: "reports" })
+      .then((res) => { if (!cancelled) setAi(res); })
+      .catch(() => { /* fallback rendered below */ })
+      .finally(() => { if (!cancelled) setAiLoading(false); });
+    return () => { cancelled = true; };
+  }, [active, locale, dataVersion, user?.baseCurrency, user?.locale]);
+
+
+
 
   return (
     <AppShell active="/reports" title={m.reports.title} subtitle={m.reports.subtitle}>
@@ -106,20 +130,20 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <AIAdvisor
-        summary={locale === "id" ? `Margin laba bersih ${savingsRate}% (${formatIDR(netIncome)}). Beban terbesar: ${topExpense.name} ${formatIDR(topExpense.amount)} — area paling efektif untuk optimasi.` : `Net margin ${savingsRate}% (${formatIDR(netIncome)}). Top expense: ${topExpense.name} ${formatIDR(topExpense.amount)} — best area to optimize.`}
+      <AIAdvisor context="reports"
+        summary={locale === "id" ? `Margin laba bersih ${savingsRate}% (${formatCurrency(netIncome)}). Beban terbesar: ${topExpense.name} ${formatCurrency(topExpense.amount)} — area paling efektif untuk optimasi.` : `Net margin ${savingsRate}% (${formatCurrency(netIncome)}). Top expense: ${topExpense.name} ${formatCurrency(topExpense.amount)} — best area to optimize.`}
         insights={[
           { label: m.reports.netMargin, value: `${savingsRate}%`, tone: savingsRate >= 20 ? "good" : "warn" },
           { label: m.reports.topExpense, value: topExpense.name, tone: "warn" },
-          { label: m.reports.cashChange, value: `${netCash >= 0 ? "+" : ""}${formatIDR(netCash)}`, tone: netCash >= 0 ? "good" : "warn" },
+          { label: m.reports.cashChange, value: `${netCash >= 0 ? "+" : ""}${formatCurrency(netCash)}`, tone: netCash >= 0 ? "good" : "warn" },
         ]}
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.reports.netIncome} value={formatIDR(netIncome)} note={m.reports.incomeMinusExpenses} tone="positive" valueTone="positive" icon={IconTrendingUp} />
-        <StatCard label={m.reports.netWorth} value={formatIDR(totalAssets - totalLiabilities)} note={m.reports.assetsMinusLiabilities} tone="neutral" icon={IconScale} />
-        <StatCard label={m.reports.netCashChange} value={formatIDR(netCash)} note={m.reports.cashChangeNote} tone="neutral" valueTone="teal" icon={IconCashBanknote} />
-        <StatCard label={m.reports.totalEquity} value={formatIDR(totalEquity)} note={m.reports.equityNote} tone="neutral" icon={IconChartPie} />
+        <StatCard label={m.reports.netIncome} value={formatCurrency(netIncome)} note={m.reports.incomeMinusExpenses} tone="positive" valueTone="positive" icon={IconTrendingUp} />
+        <StatCard label={m.reports.netWorth} value={formatCurrency(totalAssets - totalLiabilities)} note={m.reports.assetsMinusLiabilities} tone="neutral" icon={IconScale} />
+        <StatCard label={m.reports.netCashChange} value={formatCurrency(netCash)} note={m.reports.cashChangeNote} tone="neutral" valueTone="teal" icon={IconCashBanknote} />
+        <StatCard label={m.reports.totalEquity} value={formatCurrency(totalEquity)} note={m.reports.equityNote} tone="neutral" icon={IconChartPie} />
       </section>
 
       <TabNav tabs={tabs} active={active} onChange={setActive} ariaLabel="Financial reports" />
@@ -134,7 +158,7 @@ export default function ReportsPage() {
             <div className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200">
               <div className="flex items-center justify-between gap-4 text-xs md:text-sm">
                 <span className="min-w-0 font-medium text-slate-700">{m.reports.liabilitiesPlusEquity}</span>
-                <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900">{formatIDR(totalLiabilities + totalEquity)}</span>
+                <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900">{formatCurrency(totalLiabilities + totalEquity)}</span>
               </div>
               <p className="mt-1 text-xs font-medium text-emerald-600 md:text-sm">{m.reports.balancedEquation}</p>
             </div>
@@ -150,7 +174,7 @@ export default function ReportsPage() {
             <Rows label={m.reports.expensesLabel} items={incomeStatement.expenses} totalLabel={m.common.total} />
             <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 ring-1 ring-inset ring-emerald-100">
               <span className="text-xs font-semibold text-emerald-900 md:text-sm">{m.reports.netIncome}</span>
-              <span className="text-xs font-bold text-emerald-700 md:text-sm">{formatIDR(netIncome)}</span>
+              <span className="text-xs font-bold text-emerald-700 md:text-sm">{formatCurrency(netIncome)}</span>
             </div>
           </div>
         </Card>
@@ -174,22 +198,22 @@ export default function ReportsPage() {
                 {equityChanges.rows.map((row) => (
                   <tr key={row.component} className="hover:bg-slate-50/70">
                     <Td className="font-medium text-slate-900">{row.component}</Td>
-                    <Td align="right" className="text-slate-700">{formatIDR(row.opening)}</Td>
-                    <Td align="right" className="text-emerald-700">{row.netIncome ? formatIDR(row.netIncome) : <span className="text-slate-300">-</span>}</Td>
-                    <Td align="right" className="text-slate-700">{row.contribution ? formatIDR(row.contribution) : <span className="text-slate-300">-</span>}</Td>
-                    <Td align="right" className="text-rose-600">{row.withdrawal ? formatIDR(row.withdrawal) : <span className="text-slate-300">-</span>}</Td>
-                    <Td align="right" className="font-semibold text-slate-900">{formatIDR(row.closing)}</Td>
+                    <Td align="right" className="text-slate-700">{formatCurrency(row.opening)}</Td>
+                    <Td align="right" className="text-emerald-700">{row.netIncome ? formatCurrency(row.netIncome) : <span className="text-slate-300">-</span>}</Td>
+                    <Td align="right" className="text-slate-700">{row.contribution ? formatCurrency(row.contribution) : <span className="text-slate-300">-</span>}</Td>
+                    <Td align="right" className="text-rose-600">{row.withdrawal ? formatCurrency(row.withdrawal) : <span className="text-slate-300">-</span>}</Td>
+                    <Td align="right" className="font-semibold text-slate-900">{formatCurrency(row.closing)}</Td>
                   </tr>
                 ))}
               </TableBody>
               <tfoot className="border-t border-slate-200 bg-slate-50">
                 <tr>
                   <Td className="text-xs font-semibold text-slate-900 md:text-sm">{m.reports.totalEquity}</Td>
-                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatIDR(eqTotals.opening)}</Td>
-                  <Td align="right" className="text-xs font-semibold text-emerald-700 md:text-sm">{formatIDR(eqTotals.netIncome)}</Td>
-                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatIDR(eqTotals.contribution)}</Td>
-                  <Td align="right" className="text-xs font-semibold text-rose-600 md:text-sm">{formatIDR(eqTotals.withdrawal)}</Td>
-                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatIDR(eqTotals.closing)}</Td>
+                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatCurrency(eqTotals.opening)}</Td>
+                  <Td align="right" className="text-xs font-semibold text-emerald-700 md:text-sm">{formatCurrency(eqTotals.netIncome)}</Td>
+                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatCurrency(eqTotals.contribution)}</Td>
+                  <Td align="right" className="text-xs font-semibold text-rose-600 md:text-sm">{formatCurrency(eqTotals.withdrawal)}</Td>
+                  <Td align="right" className="text-xs font-semibold text-slate-900 md:text-sm">{formatCurrency(eqTotals.closing)}</Td>
                 </tr>
               </tfoot>
             </Table>
@@ -216,13 +240,13 @@ export default function ReportsPage() {
                   {block.items.map((r) => (
                     <div key={r.name} className="flex items-center justify-between gap-3 text-xs md:text-sm">
                       <span className="text-slate-600">{r.name}</span>
-                      <span className={`whitespace-nowrap font-medium ${r.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{formatIDR(r.amount)}</span>
+                      <span className={`whitespace-nowrap font-medium ${r.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{formatCurrency(r.amount)}</span>
                     </div>
                   ))}
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs md:text-sm">
                   <span className="font-semibold text-slate-900">{m.reports.net}</span>
-                  <span className={`font-semibold ${block.total >= 0 ? "text-emerald-700" : "text-rose-600"}`}>{formatIDR(block.total)}</span>
+                  <span className={`font-semibold ${block.total >= 0 ? "text-emerald-700" : "text-rose-600"}`}>{formatCurrency(block.total)}</span>
                 </div>
               </div>
             ))}
@@ -230,7 +254,7 @@ export default function ReportsPage() {
           <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-900 md:text-sm">{m.reports.netIncreaseInCash}</span>
-              <span className="text-base font-bold text-teal-700">{formatIDR(netCash)}</span>
+              <span className="text-base font-bold text-teal-700">{formatCurrency(netCash)}</span>
             </div>
           </div>
         </Card>
@@ -262,35 +286,39 @@ export default function ReportsPage() {
       {active === "ai-analysis" ? (
         <Card>
           <div className="border-b border-slate-200 px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 md:text-sm">{m.reports.aiAnalysis}</p>
-            <h2 className="mt-1 text-base font-semibold text-slate-900 sm:text-lg">{m.reports.financialHealthAnalysis}</h2>
-            <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.reports.aiSubtitle}</p>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 md:text-sm">{m.reports.aiAnalysis}</p>
+                <h2 className="mt-1 text-base font-semibold text-slate-900 sm:text-lg">{m.reports.financialHealthAnalysis}</h2>
+                <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.reports.aiSubtitle}</p>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600 md:text-xs">
+                {aiLoading ? "..." : ai?.source === "groq" ? "Groq" : ai?.source === "fallback" ? (locale === "id" ? "Otomatis" : "Auto") : ""}
+              </span>
+            </div>
           </div>
           <div className="space-y-4 p-5">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
-                <p className="text-xs font-medium text-slate-500 md:text-sm">{m.reports.netMargin}</p>
-                <p className="mt-2 text-base font-semibold text-emerald-700">{savingsRate}%</p>
-                <p className="mt-1 text-xs text-slate-500 md:text-sm">Dari total pemasukan periode ini</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
-                <p className="text-xs font-medium text-slate-500 md:text-sm">{m.reports.topExpense}</p>
-                <p className="mt-2 text-base font-semibold text-slate-900">{topExpense.name}</p>
-                <p className="mt-1 text-xs text-slate-500 md:text-sm">{formatIDR(topExpense.amount)}</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
-                <p className="text-xs font-medium text-slate-500 md:text-sm">{m.reports.cashPositionLabel}</p>
-                <p className={`mt-2 text-base font-semibold ${netCash >= 0 ? "text-emerald-700" : "text-rose-600"}`}>{netCash >= 0 ? "+" : ""}{formatIDR(netCash)}</p>
-                <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.reports.cashPositionNote2}</p>
-              </div>
-            </div>
             <div className="rounded-xl border border-teal-100 bg-teal-50/40 px-4 py-3">
               <p className="text-xs font-semibold text-teal-800 md:text-sm">{m.reports.recommendationLabel}</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 md:text-sm">
-                {locale === "id"
-                  ? `Pertahankan margin ${savingsRate}% dengan menjaga ${topExpense.name} sebagai fokus kontrol utama. Dengan net cash ${formatIDR(netCash)} dan posisi ekuitas ${formatIDR(totalEquity)}, kondisi laporan masih sehat untuk periode ini.`
-                  : `Maintain the ${savingsRate}% margin by keeping ${topExpense.name} as the main control focus. With net cash ${formatIDR(netCash)} and equity ${formatIDR(totalEquity)}, this period remains in good shape.`}
+                {ai?.summary || (aiLoading ? (locale === "id" ? "Menganalisis data keuangan..." : "Analyzing your finances...") :
+                  (locale === "id"
+                    ? `Pertahankan margin ${savingsRate}% dengan menjaga ${topExpense.name} sebagai fokus kontrol utama. Dengan net cash ${formatCurrency(netCash)} dan posisi ekuitas ${formatCurrency(totalEquity)}, kondisi laporan masih sehat untuk periode ini.`
+                    : `Maintain the ${savingsRate}% margin by keeping ${topExpense.name} as the main control focus. With net cash ${formatCurrency(netCash)} and equity ${formatCurrency(totalEquity)}, this period remains in good shape.`))}
               </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(ai?.insights?.length ? ai.insights : [
+                { label: m.reports.netMargin, value: `${savingsRate}%`, tone: (savingsRate >= 20 ? "good" : "warn") as "good" | "warn" },
+                { label: m.reports.topExpense, value: topExpense.name, tone: "warn" as "warn" },
+                { label: m.reports.cashChange, value: `${netCash >= 0 ? "+" : ""}${formatCurrency(netCash)}`, tone: (netCash >= 0 ? "good" : "warn") as "good" | "warn" },
+              ]).map((item, i) => (
+                <div key={`${item.label}-${i}`} className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
+                  <p className="text-xs font-medium text-slate-500 md:text-sm">{item.label}</p>
+                  <p className={`mt-2 text-base font-semibold ${item.tone === "good" ? "text-emerald-700" : item.tone === "warn" ? "text-amber-700" : "text-slate-900"}`}>{item.value}</p>
+                  <p className="mt-1 text-xs text-slate-500 md:text-sm">{item.label === m.reports.netMargin ? m.reports.netMarginNote : item.label === m.reports.topExpense ? formatCurrency(topExpense.amount) : m.reports.cashPositionNote2}</p>
+                </div>
+              ))}
             </div>
           </div>
         </Card>

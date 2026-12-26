@@ -7,3 +7,4 @@ export { Field, Input, Select, Textarea, InputReadonly } from "./Field";
 export { TabNav } from "./TabNav";
 export { ProgressBar, progressTone } from "./ProgressBar";
 
+export { Modal } from "./Modal";

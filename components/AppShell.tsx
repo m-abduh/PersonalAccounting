@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconX, IconPlus } from "@tabler/icons-react";
+import { IconLogout, IconX, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu } from "./Menu";
 import { Sidebar } from "./Sidebar";
 import { useLocale } from "@/lib/i18n";
+import { useAppData } from "@/lib/finance";
+import { api } from "@/lib/api";
 
 type AppShellProps = {
   active: string;
@@ -15,12 +17,28 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
+function initials(name?: string | null, email?: string | null) {
+  const src = (name || email || "U").trim();
+  const parts = src.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+
 export function AppShell({ active, title, subtitle, children }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const { m } = useLocale();
+  const router = useRouter();
+  const { m, locale } = useLocale();
+  const { user, loading } = useAppData();
   const showFab = pathname !== "/transactions/new";
+  const name = user?.name || user?.email?.split("@")[0] || "User";
+  const email = user?.email || "";
+  const avatarUrl = user?.avatarUrl;
+
+  useEffect(() => {
+    if (!loading && !user) router.replace("/login");
+  }, [loading, user, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -35,6 +53,16 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
     setOpen(false);
     requestAnimationFrame(() => openButtonRef.current?.focus());
   };
+
+  async function logout() {
+    try {
+      await api.post("/auth/logout");
+    } finally {
+      close();
+      router.push("/login");
+      router.refresh();
+    }
+  }
 
   return (
     <div className="h-screen overflow-hidden bg-[#F7F8FA] text-slate-900">
@@ -99,14 +127,27 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                 <span>{m.common.addTransaction}</span>
               </Link>
               <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">
-                  IM
-                </div>
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={name} referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-inset ring-teal-200" />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">
+                    {initials(name, email)}
+                  </div>
+                )}
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-900">Ibrahim</p>
-                  <p className="truncate text-xs text-slate-500 md:text-sm">ibrahim@example.com</p>
+                  <p className="truncate text-sm font-medium text-slate-900">{name}</p>
+                  <p className="truncate text-xs text-slate-500 md:text-sm">{email}</p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={logout}
+                tabIndex={open ? 0 : -1}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+              >
+                <IconLogout size={16} stroke={1.8} className="text-slate-400" />
+                <span>{locale === "id" ? "Keluar" : "Log out"}</span>
+              </button>
             </div>
           </aside>
         </div>
@@ -142,9 +183,13 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
                   <IconPlus size={16} stroke={1.8} />
                   <span>{m.common.addTransaction}</span>
                 </Link>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs md:text-sm font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
-                  IM
-                </div>
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={name} referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-inset ring-teal-200" title={name} />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs md:text-sm font-semibold text-teal-800 ring-1 ring-inset ring-teal-200" title={name}>
+                    {initials(name, email)}
+                  </div>
+                )}
               </div>
             </div>
           </header>

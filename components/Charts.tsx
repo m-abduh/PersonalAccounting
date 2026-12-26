@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
-import { cashFlowBars, expenseBreakdown, netWorthPoints, accountDistribution } from "./data";
+import { useFinance } from "@/lib/finance";
 import { useLocale } from "@/lib/i18n";
+import { formatCurrency, formatCurrencyShort, getCurrencyFormat } from "./format";
 
 const axis = { fontSize: 12, fill: "#64748b" };
 
@@ -16,7 +17,10 @@ function rangeMonths(range: ChartRange) {
 
 export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
   const { m } = useLocale();
+  const { cashFlowBars } = useFinance();
   const data = cashFlowBars.slice(-rangeMonths(range));
+  const { currency } = getCurrencyFormat();
+  const compact = (v: number) => formatCurrencyShort(v * 1_000_000);
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -33,10 +37,10 @@ export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
           </defs>
           <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" vertical={false} />
           <XAxis dataKey="month" tickLine={false} axisLine={false} tick={axis} />
-          <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => `${v} jt`} width={42} />
+          <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => compact(Number(v))} width={72} />
           <Tooltip
             contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-            formatter={(value, name) => [`Rp ${Number(value ?? 0)} jt`, name === "income" ? m.common.income : m.common.expense]}
+            formatter={(value, name) => [formatCurrency(Number(value ?? 0) * 1_000_000), name === "income" ? m.common.income : m.common.expense]}
           />
           <Area type="monotone" dataKey="income" name="income" stroke="#0f766e" strokeWidth={2.5} fill="url(#incomeFill)" dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }} activeDot={{ r: 5 }} />
           <Area type="monotone" dataKey="expense" name="expense" stroke="#94a3b8" strokeWidth={2} fill="url(#expenseFill)" dot={{ r: 3, fill: "#94a3b8", strokeWidth: 0 }} activeDot={{ r: 5 }} />
@@ -48,6 +52,7 @@ export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
 
 export function ExpenseDonutChart() {
   const { m } = useLocale();
+  const { expenseBreakdown, totalExpense } = useFinance();
   const total = expenseBreakdown.reduce((s, i) => s + i.value, 0);
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -70,7 +75,7 @@ export function ExpenseDonutChart() {
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <p className="text-xs md:text-sm text-slate-500">{m.common.total}</p>
-            <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 7,8 jt</p>
+            <p className="text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(totalExpense())}</p>
           </div>
         </div>
         <div className="w-full flex-1 space-y-3">
@@ -81,7 +86,7 @@ export function ExpenseDonutChart() {
                 <span className="truncate text-slate-600">{item.label}</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="hidden text-xs md:text-sm text-slate-400 sm:inline">{item.amount}</span>
+                <span className="hidden text-xs md:text-sm text-slate-400 sm:inline">{formatCurrency(item.amount)}</span>
                 <span className="w-8 text-right font-medium text-slate-800">{item.value}%</span>
               </div>
             </div>
@@ -95,6 +100,7 @@ export function ExpenseDonutChart() {
 
 export function NetWorthChart() {
   const { m } = useLocale();
+  const { netWorthPoints } = useFinance();
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -108,7 +114,7 @@ export function NetWorthChart() {
           <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" vertical={false} />
           <XAxis dataKey="month" tickLine={false} axisLine={false} tick={axis} />
           <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => `${v}`} width={36} domain={["dataMin - 2", "dataMax + 2"]} />
-          <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value) => [`Rp ${Number(value ?? 0)} jt`, m.assets.netWorth]} />
+          <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value) => [formatCurrency(Number(value ?? 0) * 1_000_000), m.assets.netWorth]} />
           <Area type="monotone" dataKey="value" stroke="#0f766e" strokeWidth={2.5} fill="url(#nwFill)" dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }} activeDot={{ r: 5 }} />
         </AreaChart>
       </ResponsiveContainer>
@@ -118,6 +124,7 @@ export function NetWorthChart() {
 
 export function AccountDistributionChart() {
   const { m } = useLocale();
+  const { accountDistribution, totalCashBank } = useFinance();
   const total = accountDistribution.reduce((s, i) => s + i.value, 0);
   return (
     <div className="mt-6 flex min-w-0 flex-col items-center">
@@ -132,7 +139,7 @@ export function AccountDistributionChart() {
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <p className="text-xs md:text-sm text-slate-500">{m.common.total}</p>
-          <p className="text-xs md:text-sm font-semibold text-slate-900">Rp 20 jt</p>
+          <p className="text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(totalCashBank())}</p>
         </div>
       </div>
       <div className="mt-5 w-full min-w-0 space-y-3">

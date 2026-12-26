@@ -1,40 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
-import { transactions, totalIncome, totalExpense, netIncome } from "@/components/data";
-import { formatIDR } from "@/components/format";
+import { useFinance } from "@/lib/finance";
+import { formatCurrency } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, StatusDot, ButtonLink } from "@/components/ui";
 import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconPlus, IconReceipt } from "@tabler/icons-react";
+
 import { useLocale, format } from "@/lib/i18n";
 
-const typeTone = { Income: "success", Expense: "danger", Transfer: "neutral" } as const;
+const typeTone = { INCOME: "success", EXPENSE: "danger", TRANSFER: "neutral" } as const;
+
+function typeLabel(t: string, m: any) {
+  if (t === "INCOME") return m.common.income;
+  if (t === "EXPENSE") return m.common.expense;
+  return m.common.transfer;
+}
 
 export default function TransactionsPage() {
   const { m } = useLocale();
+  const { transactions, totalIncome, totalExpense, netIncome } = useFinance();
   const income = totalIncome();
   const expense = totalExpense();
   const net = netIncome();
-  const expenseCount = transactions.filter((t) => t.type === "Expense").length;
+  const expenseCount = transactions.filter((t) => t.type === "EXPENSE").length;
   const avgExpense = expenseCount ? Math.round(expense / expenseCount) : 0;
-  const largest = transactions.filter((t) => t.type === "Expense").sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0];
+  const largest = [...transactions].filter((t) => t.type === "EXPENSE").sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0];
 
   return (
     <AppShell active="/transactions" title={m.transactions.title} subtitle={m.transactions.subtitle}>
-      <AIAdvisor
-        summary={`Largest expense: ${largest.description} (${formatIDR(Math.abs(largest.amount))}). Average ${formatIDR(avgExpense)} per expense transaction — review big items first to cut costs.`}
+      <AIAdvisor context="transactions"
+        summary={largest ? `Largest expense: ${largest.description} (${formatCurrency(Math.abs(largest.amount))}). Average ${formatCurrency(avgExpense)} per expense transaction — review big items first to cut costs.` : "No expense transactions yet."}
         insights={[
-          { label: "Avg expense", value: formatIDR(avgExpense), tone: "neutral" },
-          { label: "Largest", value: formatIDR(Math.abs(largest.amount)), tone: "warn" },
+          { label: "Avg expense", value: formatCurrency(avgExpense), tone: "neutral" },
+          { label: "Largest", value: largest ? formatCurrency(Math.abs(largest.amount)) : "-", tone: "warn" },
           { label: "Entries", value: `${transactions.length}`, tone: "neutral" },
         ]}
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.transactions.totalIncome} value={formatIDR(income)} note="December 2026" tone="positive" valueTone="positive" icon={IconArrowDownLeft} />
-        <StatCard label={m.transactions.totalExpense} value={formatIDR(expense)} note="December 2026" tone="negative" valueTone="negative" icon={IconArrowUpRight} />
-        <StatCard label={m.transactions.netCashFlow} value={formatIDR(net)} note={m.transactions.incomeMinusExpense} tone="positive" valueTone="teal" icon={IconArrowsExchange} />
+        <StatCard label={m.transactions.totalIncome} value={formatCurrency(income)} note="December 2026" tone="positive" valueTone="positive" icon={IconArrowDownLeft} />
+        <StatCard label={m.transactions.totalExpense} value={formatCurrency(expense)} note="December 2026" tone="negative" valueTone="negative" icon={IconArrowUpRight} />
+        <StatCard label={m.transactions.netCashFlow} value={formatCurrency(net)} note={m.transactions.incomeMinusExpense} tone="positive" valueTone="teal" icon={IconArrowsExchange} />
         <StatCard label={m.transactions.transactionCount} value={String(transactions.length)} note={m.transactions.postedEntries} tone="neutral" icon={IconReceipt} />
       </section>
 
@@ -73,9 +82,9 @@ export default function TransactionsPage() {
                   </Td>
                   <Td className="whitespace-nowrap text-slate-600">{t.category}</Td>
                   <Td className="whitespace-nowrap text-slate-600">{t.account}</Td>
-                  <Td><Badge tone={typeTone[t.type]}>{t.type === "Income" ? m.common.income : t.type === "Expense" ? m.common.expense : m.common.transfer}</Badge></Td>
-                  <Td align="right" className={`font-semibold ${t.type === "Transfer" ? "text-slate-700" : t.amount > 0 ? "text-emerald-600" : t.amount < 0 ? "text-rose-600" : "text-slate-700"}`}>
-                    {t.type === "Transfer" ? formatIDR(Math.abs(t.amount)) : t.amount > 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
+                  <Td><Badge tone={typeTone[t.type as keyof typeof typeTone] ?? "neutral"}>{typeLabel(t.type, m)}</Badge></Td>
+                  <Td align="right" className={`font-semibold ${t.type === "TRANSFER" ? "text-slate-700" : t.amount > 0 ? "text-emerald-600" : t.amount < 0 ? "text-rose-600" : "text-slate-700"}`}>
+                    {t.type === "TRANSFER" ? formatCurrency(Math.abs(t.amount)) : t.amount > 0 ? "+" : ""}{formatCurrency(t.amount).replace("- ", "-")}
                   </Td>
                   <Td><StatusDot label={t.status === "Posted" ? m.common.posted : t.status} /></Td>
                 </tr>

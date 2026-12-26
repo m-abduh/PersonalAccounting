@@ -5,8 +5,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { IncomeExpenseChart, ExpenseDonutChart, type ChartRange } from "@/components/Charts";
-import { recentTransactions, upcomingPayments, totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome, totalIncome, totalExpense } from "@/components/data";
-import { formatIDR } from "@/components/format";
+import { useFinance } from "@/lib/finance";
+import { formatCurrency, formatCurrencyShort } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, PageHeader } from "@/components/ui";
 import { IconWallet, IconTrendingUp, IconTrendingDown, IconCash } from "@tabler/icons-react";
@@ -14,18 +14,21 @@ import { useLocale, format } from "@/lib/i18n";
 
 export default function DashboardPage() {
   const { m, locale } = useLocale();
+  const { user, recentTransactions, upcomingPayments, totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome, totalIncome, totalExpense } = useFinance();
   const [range, setRange] = useState<ChartRange>("1m");
   const income = totalIncome();
   const expense = totalExpense();
   const net = netIncome();
   const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
   const cashCoverage = totalLiabilities() > 0 ? (totalCashBank() / totalLiabilities()).toFixed(1) : "∞";
+  const name = (user?.name || "there").split(/\s+/)[0];
+  const upcomingTotal = upcomingPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
   return (
     <AppShell active="/dashboard" title={m.dashboard.title} subtitle={m.dashboard.subtitle}>
       <PageHeader
         eyebrow={m.common.overview}
-        title={format(m.common.goodMorning, { name: "Ibrahim" })}
+        title={format(m.common.goodMorning, { name })}
         action={
           <div className="flex items-center gap-2">
             <label className="text-xs md:text-sm font-medium text-slate-500">{m.common.period}</label>
@@ -39,21 +42,22 @@ export default function DashboardPage() {
       />
 
       <AIAdvisor
+        context="dashboard"
         summary={locale === "id"
-          ? `Arus kas bulan ini positif ${formatIDR(net)}. Kamu menyisihkan ${savingsRate}% dari pemasukan — pertahankan sambil memantau kewajiban mendatang.`
-          : `Cash flow this month is positive ${formatIDR(net)}. You are keeping ${savingsRate}% of income — keep this pace while monitoring upcoming obligations.`}
+          ? `Arus kas bulan ini positif ${formatCurrency(net)}. Kamu menyisihkan ${savingsRate}% dari pemasukan — pertahankan sambil memantau kewajiban mendatang.`
+          : `Cash flow this month is positive ${formatCurrency(net)}. You are keeping ${savingsRate}% of income — keep this pace while monitoring upcoming obligations.`}
         insights={[
           { label: locale === "id" ? "Rasio tabungan" : "Savings rate", value: `${savingsRate}%`, tone: savingsRate >= 20 ? "good" : "warn" },
           { label: locale === "id" ? "Cakupan kas" : "Cash cover", value: `${cashCoverage}x ${locale === "id" ? "liabilitas" : "liabilities"}`, tone: Number(cashCoverage) >= 1 ? "good" : "warn" },
-          { label: m.dashboard.netThisMonth.replace(":", ""), value: `${net >= 0 ? "+" : ""}${formatIDR(net)}`, tone: net >= 0 ? "good" : "warn" },
+          { label: m.dashboard.netThisMonth.replace(":", ""), value: `${net >= 0 ? "+" : ""}${formatCurrency(net)}`, tone: net >= 0 ? "good" : "warn" },
         ]}
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.dashboard.netWorth} value={formatIDR(netWorth())} note={m.dashboard.assetsMinusLiabilities} tone="neutral" icon={IconWallet} />
-        <StatCard label={m.dashboard.totalAssets} value={formatIDR(totalAssets())} note={m.dashboard.thisMonth} tone="positive" icon={IconTrendingUp} />
-        <StatCard label={m.dashboard.totalLiabilities} value={formatIDR(totalLiabilities())} note={format(m.dashboard.activeObligations, { count: 2 })} tone="negative" valueTone="negative" icon={IconTrendingDown} />
-        <StatCard label={m.dashboard.availableCash} value={formatIDR(totalCashBank())} note={m.dashboard.cashBankAccounts} tone="neutral" valueTone="teal" icon={IconCash} />
+        <StatCard label={m.dashboard.netWorth} value={formatCurrency(netWorth())} note={m.dashboard.assetsMinusLiabilities} tone="neutral" icon={IconWallet} />
+        <StatCard label={m.dashboard.totalAssets} value={formatCurrency(totalAssets())} note={m.dashboard.thisMonth} tone="positive" icon={IconTrendingUp} />
+        <StatCard label={m.dashboard.totalLiabilities} value={formatCurrency(totalLiabilities())} note={format(m.dashboard.activeObligations, { count: 2 })} tone="negative" valueTone="negative" icon={IconTrendingDown} />
+        <StatCard label={m.dashboard.availableCash} value={formatCurrency(totalCashBank())} note={m.dashboard.cashBankAccounts} tone="neutral" valueTone="teal" icon={IconCash} />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-3">
@@ -83,7 +87,7 @@ export default function DashboardPage() {
           <div className="mt-6"><IncomeExpenseChart range={range} /></div>
           <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 text-xs md:text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span>{m.dashboard.valuesInMillions}</span>
-            <span>{m.dashboard.netThisMonth} <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}Rp {Math.floor(netIncome() / 1000000)} jt</span></span>
+            <span>{m.dashboard.netThisMonth} <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}{formatCurrencyShort(netIncome())}</span></span>
           </div>
         </Card>
         <ExpenseDonutChart />
@@ -105,7 +109,7 @@ export default function DashboardPage() {
               </TableHead>
               <TableBody>
                 {recentTransactions.map((t, i) => (
-                  <tr key={`${t.date}-${i}`} className="hover:bg-slate-50/70">
+                  <tr key={t.id || `${t.date}-${i}`} className="hover:bg-slate-50/70">
                     <Td className="whitespace-nowrap text-slate-600">{t.date}</Td>
                     <Td>
                       <p className="font-medium text-slate-900">{t.description}</p>
@@ -114,7 +118,7 @@ export default function DashboardPage() {
                     <Td className="whitespace-nowrap text-slate-600">{t.category}</Td>
                     <Td className="whitespace-nowrap text-slate-600">{t.account}</Td>
                     <Td align="right" className={`font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                      {t.amount >= 0 ? "+" : ""}{formatIDR(t.amount).replace("- ", "-")}
+                      {t.amount >= 0 ? "+" : ""}{formatCurrency(t.amount).replace("- ", "-")}
                     </Td>
                   </tr>
                 ))}
@@ -131,14 +135,14 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="mt-5 space-y-4">
-            {upcomingPayments.map((p) => (
-              <div key={p.name} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
+            {upcomingPayments.map((p, idx) => (
+              <div key={p.id || `${p.name}-${idx}`} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="text-xs md:text-sm font-medium text-slate-900">{p.name}</p>
                   <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.due} {p.due}</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="whitespace-nowrap text-xs md:text-sm font-semibold text-slate-900">{p.amount}</p>
+                  <p className="whitespace-nowrap text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(Number(p.amount || 0))}</p>
                   <p className={`mt-1 text-xs md:text-sm font-medium ${p.status === "Due soon" ? "text-amber-600" : "text-slate-500"}`}>{p.status === "Due soon" ? m.dashboard.dueSoon : p.status === "Scheduled" ? m.dashboard.scheduled : p.status}</p>
                 </div>
               </div>
@@ -146,7 +150,7 @@ export default function DashboardPage() {
           </div>
           <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3">
             <p className="text-xs md:text-sm text-slate-500">{m.dashboard.totalUpcoming}</p>
-            <p className="mt-1 text-xs md:text-sm font-semibold text-slate-900">Rp 3.050.000</p>
+            <p className="mt-1 text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(upcomingTotal)}</p>
           </div>
         </Card>
       </section>

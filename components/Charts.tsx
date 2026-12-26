@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
+  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 import { useFinance } from "@/lib/finance";
 import { useLocale } from "@/lib/i18n";
@@ -135,23 +135,34 @@ export function ExpenseDonutChart({ range = "1m" }: { range?: ChartRange }) {
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">{formatCurrency(totalAmount)}</span>
       </div>
-      <div className="mt-5 space-y-4">
+      <div className="mt-5 h-72 w-full">
         {breakdown.length === 0 ? (
-          <p className="text-xs md:text-sm text-slate-400">{locale === "id" ? "Belum ada pengeluaran." : "No expenses yet."}</p>
-        ) : breakdown.map((item) => (
-          <div key={item.label} className="min-w-0">
-            <div className="flex items-center justify-between gap-3 text-xs md:text-sm">
-              <span className="truncate font-medium text-slate-700">{item.label}</span>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-slate-400">{formatCurrency(item.amount)}</span>
-                <span className="w-10 text-right font-semibold text-slate-800">{item.value}%</span>
-              </div>
-            </div>
-            <div className="mt-2 h-2 rounded-full bg-slate-100">
-              <div className="h-2 rounded-full bg-teal-600" style={{ width: `${Math.max(0, Math.min(100, item.value))}%` }} />
-            </div>
-          </div>
-        ))}
+          <div className="flex h-full items-center justify-center text-xs md:text-sm text-slate-400">{locale === "id" ? "Belum ada pengeluaran." : "No expenses yet."}</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={breakdown} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 4 }} barCategoryGap={12}>
+              <defs>
+                <linearGradient id="expenseBarFill" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#0f766e" stopOpacity={0.85} />
+                  <stop offset="100%" stopColor="#14b8a6" stopOpacity={0.95} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" horizontal={false} />
+              <XAxis type="number" tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => formatCurrencyShort(Number(v))} />
+              <YAxis type="category" dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#475569" }} width={96} />
+              <Tooltip
+                cursor={{ fill: "#f8fafc" }}
+                contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
+                formatter={(value, _name, item: any) => {
+                  const amt = Number(value ?? 0);
+                  const pct = item?.payload?.value ?? 0;
+                  return [`${formatCurrency(amt)} (${pct}%)`, m.common.expense];
+                }}
+              />
+              <Bar dataKey="amount" name="expense" fill="url(#expenseBarFill)" radius={[0, 8, 8, 0]} maxBarSize={28} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

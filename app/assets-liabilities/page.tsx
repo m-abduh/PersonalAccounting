@@ -164,19 +164,23 @@ export default function AssetsLiabilitiesPage() {
                     <Td className="whitespace-nowrap text-slate-600">{l.dueDate || "-"}</Td>
                     <Td align="right" className="font-medium text-rose-600">{formatCurrency(Number(l.balance || 0))}</Td>
                     <Td align="right">
-                      <ActionMenu
-                        label={locale === "id" ? "Aksi kewajiban" : "Liability actions"}
-                        trigger={
-                          <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
-                            {locale === "id" ? "Aksi" : "Actions"}
-                          </span>
-                        }
-                        items={[
-                          { label: locale === "id" ? "Bayar / Catat pembayaran" : "Pay / Record payment", onClick: () => setPayingLiability(l), disabled: Number(l.balance || 0) <= 0 },
-                          { label: m.common.edit ?? "Edit", onClick: () => { setEditingLiability(l); setLiabilityOpen(true); } },
-                          { label: m.common.delete ?? "Delete", onClick: () => setDeletingLiability(l), tone: "danger" },
-                        ]}
-                      />
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPayingLiability(l)}
+                          disabled={Number(l.balance || 0) <= 0}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {locale === "id" ? "Bayar" : "Pay"}
+                        </button>
+                        <ActionMenu
+                          label={locale === "id" ? "Aksi kewajiban" : "Liability actions"}
+                          items={[
+                            { label: m.common.edit ?? "Edit", onClick: () => { setEditingLiability(l); setLiabilityOpen(true); } },
+                            { label: m.common.delete ?? "Delete", onClick: () => setDeletingLiability(l), tone: "danger" },
+                          ]}
+                        />
+                      </div>
                     </Td>
                   </tr>
                 ))}

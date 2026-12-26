@@ -13,39 +13,53 @@ type Props = {
   items: ActionMenuItem[];
   label?: string;
   trigger?: ReactNode;
-  align?: "left" | "right";
   menuClassName?: string;
 };
 
-export function ActionMenu({ items, label = "Actions", trigger, align = "right", menuClassName = "" }: Props) {
+export function ActionMenu({ items, label = "Actions", trigger, menuClassName = "" }: Props) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    function place() {
+      const r = btnRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const menuW = 180;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+      const spaceBelow = window.innerHeight - r.bottom;
+      const top = spaceBelow < 180 ? Math.max(8, r.top - 6 - Math.min(items.length * 44 + 10, 240)) : r.bottom + 6;
+      setPos({ top, left });
+    }
+    place();
     function onDoc(e: MouseEvent) {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") setOpen(false); }
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, items.length]);
 
   return (
     <div ref={rootRef} className="relative inline-flex">
-      <span
-        role="button"
-        tabIndex={0}
+      <button
+        ref={btnRef}
+        type="button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen((v) => !v); } }}
-        className="inline-flex cursor-pointer"
+        className="inline-flex cursor-pointer items-center"
       >
         {trigger ?? (
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-800">
@@ -54,11 +68,12 @@ export function ActionMenu({ items, label = "Actions", trigger, align = "right",
             </svg>
           </span>
         )}
-      </span>
-      {open ? (
+      </button>
+      {open && pos ? (
         <div
           role="menu"
-          className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full z-30 mt-1.5 min-w-[180px] rounded-xl border border-slate-200 bg-white p-1 shadow-lg ${menuClassName}`.trim()}
+          className={`fixed z-50 min-w-[180px] rounded-xl border border-slate-200 bg-white p-1 shadow-lg ${menuClassName}`.trim()}
+          style={{ top: pos.top, left: pos.left }}
         >
           {items.map((item) => (
             <button
@@ -66,7 +81,7 @@ export function ActionMenu({ items, label = "Actions", trigger, align = "right",
               type="button"
               role="menuitem"
               disabled={item.disabled}
-              onClick={() => { setOpen(false); item.onClick(); }}
+              onClick={() => { item.onClick(); setOpen(false); }}
               className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${item.tone === "danger" ? "text-rose-600 hover:bg-rose-50" : "text-slate-700 hover:bg-slate-50"}`}
             >
               {item.label}

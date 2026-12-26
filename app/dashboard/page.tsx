@@ -173,6 +173,7 @@ export default function DashboardPage() {
           </div>
         </Card>
       </section>
+      <LiabilityPaymentModal open={!!paying} onClose={() => setPaying(null)} liability={paying} />
     </AppShell>
   );
 }

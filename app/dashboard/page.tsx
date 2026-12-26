@@ -86,8 +86,8 @@ export default function DashboardPage() {
           </div>
           <div className="mt-6"><IncomeExpenseChart range={range} /></div>
           <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 text-xs md:text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <span>{m.dashboard.valuesInMillions}</span>
-            <span>{m.dashboard.netThisMonth} <span className="font-semibold text-emerald-600">{netIncome() >= 0 ? "+" : ""}{formatCurrencyShort(netIncome())}</span></span>
+            <span>{locale === "id" ? "Per hari (berdasarkan tanggal transaksi)" : "Daily (by transaction date)"}</span>
+            <span>{m.dashboard.netThisMonth} <span className={`font-semibold ${net >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{net >= 0 ? "+" : ""}{formatCurrencyShort(net)}</span></span>
           </div>
         </Card>
         <ExpenseDonutChart />

@@ -1,26 +1,69 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 import { useFinance } from "@/lib/finance";
 import { useLocale } from "@/lib/i18n";
-import { formatCurrency, formatCurrencyShort, getCurrencyFormat } from "./format";
+import { formatCurrency, formatCurrencyShort } from "./format";
 
 const axis = { fontSize: 12, fill: "#64748b" };
 
 export type ChartRange = "1m" | "3m" | "6m" | "1y";
 
-function rangeMonths(range: ChartRange) {
-  return range === "1m" ? 1 : range === "3m" ? 3 : range === "6m" ? 6 : 12;
+function rangeDays(range: ChartRange) {
+  return range === "1m" ? 30 : range === "3m" ? 90 : range === "6m" ? 180 : 365;
 }
 
 export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
-  const { m } = useLocale();
-  const { cashFlowBars } = useFinance();
-  const data = cashFlowBars.slice(-rangeMonths(range));
-  const { currency } = getCurrencyFormat();
-  const compact = (v: number) => formatCurrencyShort(v * 1_000_000);
+  const { m, locale } = useLocale();
+  const { transactions } = useFinance();
+  const [todayKey, setTodayKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTodayKey(new Date().toISOString().slice(0, 10));
+  }, []);
+
+  const data = useMemo(() => {
+    const days = rangeDays(range);
+    const end = todayKey ? new Date(todayKey + "T00:00:00") : new Date(0);
+    const start = new Date(end);
+    start.setDate(end.getDate() - (days - 1));
+
+    const map = new Map<string, { income: number; expense: number }>();
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      map.set(d.toISOString().slice(0, 10), { income: 0, expense: 0 });
+    }
+
+    if (todayKey) {
+      for (const t of transactions) {
+        if (t.type !== "INCOME" && t.type !== "EXPENSE") continue;
+        const key = String(t.date || "").slice(0, 10);
+        const bucket = map.get(key);
+        if (!bucket) continue;
+        const amt = Math.abs(Number(t.amount || 0));
+        if (t.type === "INCOME") bucket.income += amt;
+        else bucket.expense += amt;
+      }
+    }
+
+    const fmtDay = (key: string) => {
+      const d = new Date(key + "T00:00:00");
+      return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short" });
+    };
+
+    return Array.from(map.entries()).map(([key, v]) => ({
+      day: fmtDay(key),
+      income: v.income,
+      expense: v.expense,
+    }));
+  }, [transactions, range, todayKey, locale]);
+
+  const tickInterval = range === "1m" ? 4 : range === "3m" ? 13 : range === "6m" ? 29 : 59;
+
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -36,14 +79,14 @@ export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="4 4" stroke="#eef2f7" vertical={false} />
-          <XAxis dataKey="month" tickLine={false} axisLine={false} tick={axis} />
-          <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => compact(Number(v))} width={72} />
+          <XAxis dataKey="day" tickLine={false} axisLine={false} tick={axis} interval={tickInterval} minTickGap={24} />
+          <YAxis tickLine={false} axisLine={false} tick={axis} tickFormatter={(v) => formatCurrencyShort(Number(v))} width={72} />
           <Tooltip
             contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }}
-            formatter={(value, name) => [formatCurrency(Number(value ?? 0) * 1_000_000), name === "income" ? m.common.income : m.common.expense]}
+            formatter={(value, name) => [formatCurrency(Number(value ?? 0)), name === "income" ? m.common.income : m.common.expense]}
           />
-          <Area type="monotone" dataKey="income" name="income" stroke="#0f766e" strokeWidth={2.5} fill="url(#incomeFill)" dot={{ r: 3, fill: "#0f766e", strokeWidth: 0 }} activeDot={{ r: 5 }} />
-          <Area type="monotone" dataKey="expense" name="expense" stroke="#94a3b8" strokeWidth={2} fill="url(#expenseFill)" dot={{ r: 3, fill: "#94a3b8", strokeWidth: 0 }} activeDot={{ r: 5 }} />
+          <Area type="monotone" dataKey="income" name="income" stroke="#0f766e" strokeWidth={2.5} fill="url(#incomeFill)" dot={false} activeDot={{ r: 4 }} />
+          <Area type="monotone" dataKey="expense" name="expense" stroke="#94a3b8" strokeWidth={2} fill="url(#expenseFill)" dot={false} activeDot={{ r: 4 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

@@ -68,7 +68,11 @@ export default function NewTransactionPage() {
 
   const filteredCategories = useMemo(() => categories.filter((c) => c.kind === type), [categories, type]);
   const isTransfer = type === "TRANSFER";
-  const canUseVoice = typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  const [canUseVoice, setCanUseVoice] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setCanUseVoice("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  }, []);
 
   function reset(keepDate = true) {
     setForm({
@@ -126,7 +130,7 @@ export default function NewTransactionPage() {
       setVoiceError(locale === "id" ? "Pilih tipe transaksi dulu sebelum pakai voice." : "Select a transaction type first.");
       return;
     }
-    if (!canUseVoice) {
+    if (canUseVoice === false) {
       setVoiceError(locale === "id" ? "Browser ini tidak mendukung voice input." : "This browser does not support voice input.");
       return;
     }
@@ -266,7 +270,7 @@ export default function NewTransactionPage() {
               </div>
               {voiceText ? <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs text-slate-700 ring-1 ring-slate-200 md:text-sm"><span className="font-medium text-slate-500">{locale === "id" ? "Teks:" : "Text:"} </span>{voiceText}</p> : null}
               {voiceError ? <p className="mt-2 text-xs text-rose-600 md:text-sm">{voiceError}</p> : null}
-              {!canUseVoice ? <p className="mt-2 text-[11px] text-amber-700 md:text-xs">{locale === "id" ? "Browser tidak mendukung Speech Recognition. Gunakan Chrome/Edge." : "Speech Recognition not supported. Use Chrome/Edge."}</p> : null}
+              {canUseVoice === false ? <p className="mt-2 text-[11px] text-amber-700 md:text-xs">{locale === "id" ? "Browser tidak mendukung Speech Recognition. Gunakan Chrome/Edge." : "Speech Recognition not supported. Use Chrome/Edge."}</p> : null}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

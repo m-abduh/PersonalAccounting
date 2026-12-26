@@ -13,9 +13,11 @@ export default function LandingPage() {
     { icon: IconSparkles, title: m.marketing.feature3Title, body: m.marketing.feature3Body },
   ];
   const plans = [
-    { name: m.marketing.plan3, price: "$18", period: m.marketing.per3Months, note: m.marketing.billed3Months, desc: m.marketing.plan3Desc, popular: false },
-    { name: m.marketing.plan6, price: "$30", period: m.marketing.per6Months, note: m.marketing.billed6Months, desc: m.marketing.plan6Desc, popular: false },
-    { name: m.marketing.planYear, price: "$60", period: m.marketing.perYear, note: m.marketing.billedYearly, desc: m.marketing.planYearDesc, popular: true, badge: m.marketing.savePercent },
+    { name: m.marketing.planTrial, price: "$0", period: m.marketing.per15Days, note: m.marketing.billedTrial, desc: m.marketing.planTrialDesc, popular: false, monthly: null as string | null, cta: m.marketing.startTrial },
+    { name: m.marketing.plan1Month, price: "$8", period: m.marketing.per1Month, note: m.marketing.billedMonthly, desc: m.marketing.plan1MonthDesc, popular: false, monthly: "$8", cta: m.marketing.choosePlan },
+    { name: m.marketing.plan3Months, price: "$21", period: m.marketing.per3Months, note: m.marketing.billed3Months, desc: m.marketing.plan3MonthsDesc, popular: false, monthly: "$7", cta: m.marketing.choosePlan },
+    { name: m.marketing.plan6Months, price: "$36", period: m.marketing.per6Months, note: m.marketing.billed6Months, desc: m.marketing.plan6MonthsDesc, popular: true, badge: m.marketing.mostPopular, monthly: "$6", cta: m.marketing.choosePlan },
+    { name: m.marketing.planYear, price: "$60", period: m.marketing.perYear, note: m.marketing.billedYearly, desc: m.marketing.planYearDesc, popular: false, badge: m.marketing.bestValue, monthly: "$5", cta: m.marketing.choosePlan },
   ];
   const bullets = [m.marketing.feature1Title, m.marketing.feature2Title, m.marketing.feature3Title, m.marketing.allFeatures];
 
@@ -61,45 +63,42 @@ export default function LandingPage() {
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{m.marketing.pricingTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">{m.marketing.pricingBody}</p>
           </div>
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {plans.map((p) => (
-              <div key={p.name} className={`relative rounded-2xl border bg-white p-6 shadow-sm ${p.popular ? "border-teal-300 ring-1 ring-teal-200" : "border-slate-200"}`}>
-                {p.popular ? (
-                  <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-teal-700 px-3 py-1 text-[11px] font-semibold text-white">{m.marketing.mostPopular}</span>
-                ) : null}
-                <div className="flex items-start justify-between gap-3">
-                  <div>
+          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0 xl:grid-cols-5">
+              {plans.map((p) => (
+                <div key={p.name} className={`relative flex flex-col p-6 ${p.popular ? "bg-teal-50/40" : "bg-white"}`}>
+                  <div className="flex min-h-[28px] items-start justify-between gap-3">
                     <p className="text-sm font-semibold text-slate-900">{p.name}</p>
-                    <p className="mt-1 text-xs text-slate-500 md:text-sm">{p.note}</p>
+                    {p.badge ? <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${p.popular ? "bg-teal-700 text-white ring-teal-700" : "bg-emerald-50 text-emerald-700 ring-emerald-100"}`}>{p.badge}</span> : null}
                   </div>
-                  {p.badge ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">{p.badge}</span> : null}
+                  <p className="mt-1 text-xs text-slate-500 md:text-sm">{p.note}</p>
+                  <div className="mt-5 flex items-baseline gap-1">
+                    <span className="text-3xl font-semibold tracking-tight text-slate-900">{p.price}</span>
+                    <span className="text-sm text-slate-500">{p.period}</span>
+                  </div>
+                  {p.monthly ? <p className="mt-1 text-xs text-slate-500 md:text-sm">~ {p.monthly} {m.marketing.perMonth}</p> : <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.marketing.billedTrial}</p>}
+                  <p className="mt-3 min-h-[40px] text-sm leading-6 text-slate-600">{p.desc}</p>
+                  <ul className="mt-5 flex-1 space-y-2.5 border-t border-slate-100 pt-5">
+                    {bullets.map((b) => (
+                      <li key={b} className="flex items-start gap-2 text-sm text-slate-600">
+                        <IconCheck size={16} stroke={1.8} className="mt-0.5 shrink-0 text-teal-600" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/register" className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition ${p.popular ? "bg-teal-700 text-white hover:bg-teal-800" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                    {p.cta}
+                  </Link>
                 </div>
-                <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-3xl font-semibold tracking-tight text-slate-900">{p.price}</span>
-                  <span className="text-sm text-slate-500">{p.period}</span>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">{p.desc}</p>
-                <ul className="mt-5 space-y-2.5">
-                  {bullets.map((b) => (
-                    <li key={b} className="flex items-start gap-2 text-sm text-slate-600">
-                      <IconCheck size={16} stroke={1.8} className="mt-0.5 shrink-0 text-teal-600" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/register" className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition ${p.popular ? "bg-teal-700 text-white hover:bg-teal-800" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
-                  {m.marketing.choosePlan}
-                </Link>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-          <p className="mt-6 text-center text-xs text-slate-500 md:text-sm">{m.marketing.allFeatures}</p>
         </div>
       </section>
 
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:px-6 md:text-sm">
-          <p>© 2026 {m.app.name}</p>
+          <p>&copy; 2026 {m.app.name}</p>
           <div className="flex items-center gap-4">
             <Link href="/plan" className="hover:text-slate-800">{m.marketing.pricing}</Link>
             <Link href="/login" className="hover:text-slate-800">{m.marketing.signIn}</Link>

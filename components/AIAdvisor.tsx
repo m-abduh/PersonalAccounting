@@ -1,34 +1,87 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconSparkles } from "@tabler/icons-react";
 import { useLocale } from "@/lib/i18n";
 import { useAppData } from "@/lib/finance";
 import { api } from "@/lib/api";
 
-type Tone = "good" | "warn" | "neutral";
-type Insight = { label: string; value: string; tone?: Tone };
+type Insight = { label: string; value: string; tone?: "good" | "warn" | "neutral" };
 type AIAdvisorProps = { title?: string; subtitle?: string; summary?: string; insights?: Insight[]; context?: string };
 type AiResult = { summary: string; insights: Insight[]; source?: string; model?: string | null; configured?: boolean; cached?: boolean; fingerprint?: string };
 
-const valueTone: Record<Tone, string> = {
-  good: "text-emerald-700",
-  warn: "text-amber-700",
-  neutral: "text-slate-800",
-};
-
 const cache = new Map<string, AiResult>();
+const SUMMARY_FORMAT = "v2-html";
 
 function isEnabled() {
   if (typeof window === "undefined") return true;
   return localStorage.getItem("pa_ai_enabled") !== "false";
 }
 
-export function AIAdvisor({ title, summary, insights, context }: AIAdvisorProps) {
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeSummaryHtml(input: string) {
+  if (!input) return "";
+  const allowed = new Set(["strong", "b", "em", "i", "code", "br", "span", "p"]);
+  const allowedColors = new Set(["#059669", "#dc2626", "#d97706", "#0f766e", "#334155", "#475569"]);
+  let out = "";
+  const tagRe = /<\/?([a-z0-9]+)(\s[^>]*?)?\s*\/?>/gi;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(input)) !== null) {
+    out += escapeHtml(input.slice(last, m.index));
+    const raw = m[0];
+    const tag = (m[1] || "").toLowerCase();
+    const attrs = m[2] || "";
+    const closing = raw.startsWith("</");
+    const selfClosing = raw.endsWith("/>") || tag === "br";
+    if (allowed.has(tag)) {
+      if (tag === "br") {
+        out += "<br/>";
+      } else if (closing) {
+        out += `</${tag === "b" ? "strong" : tag === "i" ? "em" : tag}>`;
+      } else {
+        let safeAttrs = "";
+        if (tag === "span") {
+          const styleMatch = attrs.match(/style\s*=\s*["']([^"']*)["']/i);
+          const colorMatch = styleMatch?.[1]?.match(/color\s*:\s*(#[0-9a-fA-F]{6})/i);
+          const color = colorMatch?.[1]?.toLowerCase();
+          if (color && allowedColors.has(color)) safeAttrs = ` style="color:${color}"`;
+        }
+        const normalized = tag === "b" ? "strong" : tag === "i" ? "em" : tag;
+        out += `<${normalized}${safeAttrs}>${selfClosing && normalized !== "br" ? `</${normalized}>` : ""}`;
+      }
+    } else {
+      out += escapeHtml(raw);
+    }
+    last = m.index + raw.length;
+  }
+  out += escapeHtml(input.slice(last));
+  return out.replace(/\n/g, "<br/>");
+}
+
+function toParagraphHtml(input: string) {
+  const parts = input
+    .split(/<br\s*\/?>\s*<br\s*\/?>|\n\s*\n/gi)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return `<p>${parts[0]}</p>`;
+  return parts.map((p) => `<p>${p}</p>`).join("");
+}
+
+export function AIAdvisor({ title, summary, context }: AIAdvisorProps) {
   const { m, locale } = useLocale();
   const { dataVersion, user } = useAppData();
   const heading = title ?? m.settings.aiConsultant;
-  const cacheKey = context ? `${context}|${locale}|${user?.baseCurrency || ""}` : null;
+  const cacheKey = context ? `${SUMMARY_FORMAT}|${context}|${locale}|${user?.baseCurrency || ""}` : null;
   const [live, setLive] = useState<AiResult | null>(() => (cacheKey ? cache.get(cacheKey) ?? null : null));
   const [loading, setLoading] = useState(false);
 
@@ -52,7 +105,7 @@ export function AIAdvisor({ title, summary, insights, context }: AIAdvisorProps)
         const res = await api.post<AiResult>("/ai/analyze", { context });
         if (cancelled) return;
         if (res?.summary) {
-          const key = `${context}|${locale}|${user.baseCurrency || ""}`;
+          const key = `${SUMMARY_FORMAT}|${context}|${locale}|${user.baseCurrency || ""}`;
           cache.set(key, res);
           setLive(res);
         }
@@ -66,32 +119,33 @@ export function AIAdvisor({ title, summary, insights, context }: AIAdvisorProps)
     return () => { cancelled = true; };
   }, [context, locale, dataVersion, user?.baseCurrency, user?.locale]);
 
-  const fallback = !context ? (summary || insights?.length ? { summary: summary || "", insights: insights || [] } : null) : null;
+  const fallback = !context && summary ? { summary, insights: [] as Insight[] } : null;
   const shown = live ?? fallback;
-  const shownSummary = shown?.summary || (loading ? (locale === "id" ? "Menganalisis data keuangan..." : "Analyzing your finances...") : "");
-  const shownInsights = shown?.insights?.length ? shown.insights : [];
-  const badge = live?.source === "groq" ? "Groq" : live?.source === "fallback" ? (locale === "id" ? "Otomatis" : "Auto") : live?.source === "cache" ? (locale === "id" ? "Tersimpan" : "Saved") : null;
+  const shownSummary = shown?.summary || (loading
+    ? (locale === "id" ? "Menganalisis data keuangan..." : "Analyzing your finances...")
+    : (locale === "id" ? "Aktifkan insight AI di Settings untuk melihat analisis." : "Enable AI insights in Settings to see analysis."));
+  const safeHtml = useMemo(() => {
+    const cleaned = sanitizeSummaryHtml(shownSummary);
+    if (/<p[\s>]/i.test(cleaned)) return cleaned;
+    return toParagraphHtml(cleaned);
+  }, [shownSummary]);
+  const statusLabel = loading ? (locale === "id" ? "Menganalisis" : "Analyzing") : (live ? (locale === "id" ? "Update terbaru" : "Updated") : null);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
-              <IconSparkles size={14} stroke={1.8} />
-            </div>
-            <p className="truncate text-xs font-semibold text-slate-900 md:text-sm">{heading}</p>
-            {loading ? <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 md:text-xs">...</span> : badge ? <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 md:text-xs">{badge}</span> : null}
-          </div>
-          <p className="mt-2 min-h-[2.5rem] line-clamp-2 text-xs leading-5 text-slate-600 md:text-sm">{shownSummary}</p>
+    <section className="rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50/70 via-white to-white p-4 shadow-sm md:p-5">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm ring-4 ring-teal-50">
+          <IconSparkles size={18} stroke={1.8} />
         </div>
-        <div className="grid min-h-[2.25rem] grid-cols-3 gap-3 border-t border-slate-100 pt-2 lg:max-w-[340px] lg:shrink-0 lg:border-t-0 lg:border-l lg:pl-4 lg:pt-0">
-          {(shownInsights.length ? shownInsights.slice(0, 3) : [0, 1, 2].map((i) => ({ label: "", value: "", tone: "neutral" as Tone, _k: i }))).map((item: any, i) => (
-            <div key={`${item.label}-${i}`} className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-slate-400">{item.label || "\u00A0"}</p>
-              <p className={`mt-0.5 truncate text-xs font-semibold tabular-nums md:text-sm ${valueTone[(item.tone as Tone) ?? "neutral"]}`}>{item.value || "\u00A0"}</p>
-            </div>
-          ))}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 md:text-base">{heading}</h2>
+            {statusLabel ? <span className="inline-flex rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 ring-1 ring-inset ring-slate-200 md:text-xs">{statusLabel}</span> : null}
+          </div>
+          <div
+            className="mt-2 space-y-2 text-sm leading-6 text-slate-600 [&_p]:m-0 [&_strong]:font-semibold [&_em]:text-slate-700 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.92em] [&_code]:text-slate-800"
+            dangerouslySetInnerHTML={{ __html: safeHtml }}
+          />
         </div>
       </div>
     </section>

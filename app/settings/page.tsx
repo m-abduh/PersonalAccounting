@@ -296,8 +296,8 @@ export default function SettingsPage() {
                 <p className="text-xs font-medium text-slate-900 md:text-sm">{m.settings.aiStatus}</p>
                 <p className={`mt-0.5 text-xs md:text-sm ${aiStatus?.configured ? "text-emerald-700" : "text-amber-700"}`}>
                   {aiStatus?.configured
-                    ? (locale === "id" ? "Terhubung ke Groq" : "Connected to Groq")
-                    : (locale === "id" ? "Groq belum dikonfigurasi (fallback otomatis aktif)" : "Groq not configured (automatic fallback active)")}
+                    ? (locale === "id" ? "Terhubung" : "Connected")
+                    : (locale === "id" ? "Kunci AI belum dikonfigurasi (fallback otomatis aktif)" : "AI key not configured (automatic fallback active)")}
                 </p>
               </div>
             </div>

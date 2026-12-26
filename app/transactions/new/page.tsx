@@ -52,13 +52,16 @@ export default function NewTransactionPage() {
   const finalTextRef = useRef("");
   const latestTextRef = useRef("");
 
+  const firstAccountId = accounts[0]?.id || "";
+
   useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      date: prev.date || new Date().toISOString().slice(0, 10),
-      accountId: prev.accountId || accounts[0]?.id || "",
-    }));
-  }, [accounts]);
+    setForm((prev) => {
+      const nextDate = prev.date || new Date().toISOString().slice(0, 10);
+      const nextAccountId = prev.accountId || firstAccountId;
+      if (nextDate === prev.date && nextAccountId === prev.accountId) return prev;
+      return { ...prev, date: nextDate, accountId: nextAccountId };
+    });
+  }, [firstAccountId]);
 
   useEffect(() => {
     return () => {

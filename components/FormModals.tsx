@@ -218,25 +218,67 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
   );
 }
 
-export function AssetFormModal({ open, onClose, onSaved }: BaseProps) {
-  const { refresh } = useAppData();
+export function AssetFormModal({ open, onClose, onSaved, asset }: BaseProps & { asset?: { id: string; name: string; category: string; value?: number; currentValue?: number; note?: string | null; status?: string } | null }) {
+  const { refresh, data } = useAppData();
+  const accounts = data?.accounts ?? [];
+  const categories = data?.categories ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", category: "", currentValue: "", note: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ name: "", category: "", currentValue: "", note: "" }); } }, [open]);
+  const isEdit = !!asset?.id;
+  const [form, setForm] = useState({ name: "", category: "", currentValue: "", note: "", funding: "CASH", accountId: "", date: "" });
+  useEffect(() => {
+    if (open) {
+      setError(null);
+      setForm({
+        name: asset?.name ?? "",
+        category: asset?.category ?? "",
+        currentValue: asset ? String(Number(asset.currentValue ?? asset.value ?? 0)) : "",
+        note: asset?.note ?? "",
+        funding: "CASH",
+        accountId: accounts[0]?.id ?? "",
+        date: new Date().toISOString().slice(0, 10),
+      });
+    }
+  }, [open, accounts.length, asset?.id]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const amount = Number(form.currentValue || 0);
+    if (!(amount > 0)) { setError("Value must be greater than 0"); return; }
     try {
       setSaving(true); setError(null);
-      await api.post("/assets", { name: form.name, category: form.category, currentValue: Number(form.currentValue || 0), note: form.note || null, status: "ACTIVE" });
+      const payload = { name: form.name, category: form.category, currentValue: amount, note: form.note || null, status: "ACTIVE" as const };
+      if (isEdit && asset) {
+        await api.patch(`/assets/${asset.id}`, payload);
+      } else {
+        await api.post("/assets", payload);
+        if (form.funding === "CASH") {
+          if (!form.accountId) throw new Error("Select funding account");
+          let purchaseCat = (categories as any[]).find((c) => c.kind === "EXPENSE" && c.name.toLowerCase() === "asset purchase");
+          if (!purchaseCat) {
+            try { purchaseCat = await api.post<any>("/categories", { name: "Asset Purchase", kind: "EXPENSE" }); } catch { purchaseCat = undefined; }
+          }
+          await api.post("/transactions", {
+            accountId: form.accountId,
+            toAccountId: null,
+            categoryId: (purchaseCat as any)?.id ?? null,
+            type: "EXPENSE",
+            amount,
+            date: form.date,
+            description: `Asset purchase - ${form.name}`,
+            note: form.note || "Asset acquisition (cash/bank)",
+            status: "POSTED",
+          });
+        }
+      }
+
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save asset"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Add asset" description="Record an asset you own.">
+    <Modal open={open} onClose={onClose} title={isEdit ? "Edit asset" : "Add asset"} description={isEdit ? "Update this asset." : "Record an asset. Cash/bank purchase posts a balanced journal transaction automatically."}>
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
         <Field label="Asset name" required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Laptop" required /></Field>
@@ -244,32 +286,71 @@ export function AssetFormModal({ open, onClose, onSaved }: BaseProps) {
           <Field label="Category" required><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Electronics" required /></Field>
           <Field label="Current value" required><Input type="number" min="0" step="any" value={form.currentValue} onChange={(e) => setForm({ ...form, currentValue: e.target.value })} placeholder="0" required /></Field>
         </div>
+        {!isEdit ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Funding source" required>
+                <Select value={form.funding} onChange={(e) => setForm({ ...form, funding: e.target.value })}>
+                  <option value="CASH">Paid from cash/bank (posts journal)</option>
+                  <option value="OPENING">Opening balance / already owned</option>
+                </Select>
+              </Field>
+              <Field label="Date" required><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /></Field>
+            </div>
+            {form.funding === "CASH" ? (
+              <Field label="Paid from account" required>
+                <Select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} required>
+                  <option value="">Select account</option>
+                  {accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </Select>
+              </Field>
+            ) : (
+              <p className="text-xs text-slate-500">Aset awal/sudah dimiliki: tidak mengurangi kas. Nilai aset tetap masuk posisi aset/net worth (saldo awal).</p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-slate-500">Edit tidak mengubah jurnal transaksi yang sudah tercatat. Untuk koreksi nilai akibat pembelian/pembayaran, gunakan transaksi.</p>
+        )}
         <Field label="Note"><Textarea rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Optional note" /></Field>
-        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Add asset" /></div>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel={isEdit ? "Save changes" : "Add asset"} /></div>
       </form>
     </Modal>
   );
 }
 
-export function LiabilityFormModal({ open, onClose, onSaved }: BaseProps) {
+export function LiabilityFormModal({ open, onClose, onSaved, liability }: BaseProps & { liability?: { id: string; name: string; type: string; outstanding: number; dueDate?: string | null; status: string } | null }) {
   const { refresh } = useAppData();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", type: "LOAN", outstanding: "", dueDate: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ name: "", type: "LOAN", outstanding: "", dueDate: "" }); } }, [open]);
+  const isEdit = !!liability?.id;
+  const [form, setForm] = useState({ name: "", type: "LOAN", outstanding: "", dueDate: "", status: "ACTIVE" });
+  useEffect(() => {
+    if (open) {
+      setError(null);
+      setForm({
+        name: liability?.name ?? "",
+        type: liability?.type ?? "LOAN",
+        outstanding: liability?.outstanding != null ? String(liability.outstanding) : "",
+        dueDate: liability?.dueDate ? String(liability.dueDate).slice(0, 10) : "",
+        status: liability?.status ?? "ACTIVE",
+      });
+    }
+  }, [open, liability]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      await api.post("/liabilities", { name: form.name, type: form.type, outstanding: Number(form.outstanding || 0), dueDate: form.dueDate || null, status: "ACTIVE" });
+      const payload = { name: form.name, type: form.type, outstanding: Number(form.outstanding || 0), dueDate: form.dueDate || null, status: form.status };
+      if (isEdit && liability) await api.patch(`/liabilities/${liability.id}`, payload);
+      else await api.post("/liabilities", payload);
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save liability"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Add liability" description="Record a debt or outstanding obligation.">
+    <Modal open={open} onClose={onClose} title={isEdit ? "Edit liability" : "Add liability"} description={isEdit ? "Update this debt/obligation." : "Record a debt or outstanding obligation."}>
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
         <Field label="Name" required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Credit Card" required /></Field>
@@ -281,8 +362,93 @@ export function LiabilityFormModal({ open, onClose, onSaved }: BaseProps) {
           </Field>
           <Field label="Outstanding amount" required><Input type="number" min="0" step="any" value={form.outstanding} onChange={(e) => setForm({ ...form, outstanding: e.target.value })} placeholder="0" required /></Field>
         </div>
-        <Field label="Due date"><Input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></Field>
-        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Add liability" /></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Due date"><Input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></Field>
+          <Field label="Status">
+            <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+              <option value="ACTIVE">Active</option><option value="PAID">Paid</option>
+            </Select>
+          </Field>
+        </div>
+        <p className="text-xs text-slate-500">Outstanding adalah sisa kewajiban saat ini. Saat bayar, catat transaksi lalu kurangi outstanding (atau gunakan Record payment).</p>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel={isEdit ? "Save changes" : "Add liability"} /></div>
+      </form>
+    </Modal>
+  );
+}
+
+export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: BaseProps & { liability?: { id: string; name: string; outstanding: number; status: string } | null }) {
+  const { refresh, data } = useAppData();
+  const accounts = data?.accounts ?? [];
+  const categories = data?.categories ?? [];
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState({ accountId: "", amount: "", date: "", description: "", categoryId: "" });
+  useEffect(() => {
+    if (open) {
+      const repay = categories.find((c) => c.kind === "EXPENSE" && c.name.toLowerCase() === "loan repayment");
+      setError(null);
+      setForm({
+        accountId: accounts[0]?.id ?? "",
+        amount: liability?.outstanding ? String(liability.outstanding) : "",
+        date: new Date().toISOString().slice(0, 10),
+        description: liability?.name ? `Payment - ${liability.name}` : "Liability payment",
+        categoryId: repay?.id ?? "",
+      });
+    }
+  }, [open, liability?.id, accounts.length, categories.length]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!liability) return;
+    const amount = Number(form.amount || 0);
+    if (!(amount > 0)) { setError("Amount must be greater than 0"); return; }
+    try {
+      setSaving(true); setError(null);
+      await api.post("/transactions", {
+        accountId: form.accountId,
+        toAccountId: null,
+        categoryId: form.categoryId || null,
+        type: "EXPENSE",
+        amount,
+        date: form.date,
+        description: form.description || `Payment - ${liability.name}`,
+        note: `Liability payment: ${liability.name}`,
+        status: "POSTED",
+      });
+      const nextOutstanding = Math.max(0, Number(liability.outstanding || 0) - amount);
+      await api.patch(`/liabilities/${liability.id}`, {
+        outstanding: nextOutstanding,
+        status: nextOutstanding <= 0 ? "PAID" : "ACTIVE",
+      });
+      await refresh(); onSaved?.(); onClose();
+    } catch (err) { setError(err instanceof Error ? err.message : "Failed to record payment"); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Record payment" description={liability ? `Pay "${liability.name}" from a cash/bank account. This records an expense transaction and reduces outstanding.` : undefined}>
+      <form onSubmit={submit} className="space-y-4">
+        <ErrorText error={error} />
+        <Field label="Pay from account" required>
+          <Select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} required>
+            <option value="">Select account</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </Select>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required /></Field>
+          <Field label="Date" required><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /></Field>
+        </div>
+        <Field label="Category">
+          <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
+            <option value="">No category</option>
+            {categories.filter((c) => c.kind === "EXPENSE").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <Field label="Description" required><Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></Field>
+        <p className="text-xs text-slate-500">Mekanisme: uang keluar dari akun (expense) + sisa kewajiban (outstanding) berkurang. Tidak ada double-count sebagai pengeluaran baru di luar transaksi ini.</p>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Record payment" /></div>
       </form>
     </Modal>
   );

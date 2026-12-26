@@ -8,3 +8,6 @@ export { TabNav } from "./TabNav";
 export { ProgressBar, progressTone } from "./ProgressBar";
 
 export { Modal } from "./Modal";
+
+export { ActionMenu } from "./ActionMenu";
+export type { ActionMenuItem } from "./ActionMenu";

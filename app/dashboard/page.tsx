@@ -11,18 +11,20 @@ import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, PageHeader } from "@/components/ui";
 import { IconWallet, IconTrendingUp, IconTrendingDown, IconCash } from "@tabler/icons-react";
 import { useLocale, format } from "@/lib/i18n";
+import { LiabilityPaymentModal } from "@/components/FormModals";
 
 export default function DashboardPage() {
   const { m, locale } = useLocale();
   const { user, recentTransactions, upcomingPayments, totalAssets, totalLiabilities, netWorth, totalCashBank, netIncome, totalIncome, totalExpense } = useFinance();
   const [range, setRange] = useState<ChartRange>("1m");
+  const [paying, setPaying] = useState<any | null>(null);
   const income = totalIncome();
   const expense = totalExpense();
   const net = netIncome();
   const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
   const cashCoverage = totalLiabilities() > 0 ? (totalCashBank() / totalLiabilities()).toFixed(1) : "∞";
   const name = (user?.name || "there").split(/\s+/)[0];
-  const upcomingTotal = upcomingPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const upcomingTotal = upcomingPayments.reduce((s, p) => s + Number(p.amountNum || 0), 0);
 
   return (
     <AppShell active="/dashboard" title={m.dashboard.title} subtitle={m.dashboard.subtitle}>
@@ -90,7 +92,7 @@ export default function DashboardPage() {
             <span>{m.dashboard.netThisMonth} <span className={`font-semibold ${net >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{net >= 0 ? "+" : ""}{formatCurrencyShort(net)}</span></span>
           </div>
         </Card>
-        <ExpenseDonutChart />
+        <ExpenseDonutChart range={range} />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-3">
@@ -135,18 +137,35 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="mt-5 space-y-4">
-            {upcomingPayments.map((p, idx) => (
-              <div key={p.id || `${p.name}-${idx}`} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
+                        {upcomingPayments.length === 0 ? (
+              <p className="text-xs md:text-sm text-slate-500">{locale === "id" ? "Tidak ada kewajiban jatuh tempo." : "No outstanding liabilities."}</p>
+            ) : upcomingPayments.map((p) => {
+              const days = (() => {
+                if (!p.due) return null;
+                const due = new Date(`${p.due}T00:00:00Z`);
+                const now = new Date();
+                const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+                return Math.round((due.getTime() - todayUtc.getTime()) / 86400000);
+              })();
+              const daysLabel = days === null ? "" : days < 0
+                ? (locale === "id" ? `Terlambat ${Math.abs(days)} hari` : `${Math.abs(days)} day(s) overdue`)
+                : days === 0
+                  ? (locale === "id" ? "Jatuh tempo hari ini" : "Due today")
+                  : (locale === "id" ? `${days} hari lagi` : `In ${days} day(s)`);
+              return (
+              <div key={p.id} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="text-xs md:text-sm font-medium text-slate-900">{p.name}</p>
-                  <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.due} {p.due}</p>
+                  <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.due} {p.due || "-"}</p>
+                  {daysLabel ? <p className={`mt-1 text-xs md:text-sm font-medium ${days !== null && days < 0 ? "text-rose-600" : days !== null && days <= 7 ? "text-amber-600" : "text-slate-500"}`}>{daysLabel}</p> : null}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="whitespace-nowrap text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(Number(p.amount || 0))}</p>
-                  <p className={`mt-1 text-xs md:text-sm font-medium ${p.status === "Due soon" ? "text-amber-600" : "text-slate-500"}`}>{p.status === "Due soon" ? m.dashboard.dueSoon : p.status === "Scheduled" ? m.dashboard.scheduled : p.status}</p>
+                  <p className="whitespace-nowrap text-xs md:text-sm font-semibold text-slate-900">{p.amount}</p>
+                  <button type="button" onClick={() => setPaying({ id: p.id, name: p.name, outstanding: p.amountNum, status: p.status })} className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">{locale === "id" ? "Bayar / Catat pembayaran" : "Pay / Record payment"}</button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
           <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3">
             <p className="text-xs md:text-sm text-slate-500">{m.dashboard.totalUpcoming}</p>

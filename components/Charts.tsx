@@ -93,49 +93,65 @@ export function IncomeExpenseChart({ range = "1m" }: { range?: ChartRange }) {
   );
 }
 
-export function ExpenseDonutChart() {
-  const { m } = useLocale();
-  const { expenseBreakdown, totalExpense } = useFinance();
-  const total = expenseBreakdown.reduce((s, i) => s + i.value, 0);
+export function ExpenseDonutChart({ range = "1m" }: { range?: ChartRange }) {
+  const { m, locale } = useLocale();
+  const { transactions } = useFinance();
+  const [todayKey, setTodayKey] = useState<string | null>(null);
+  useEffect(() => { setTodayKey(new Date().toISOString().slice(0, 10)); }, []);
+
+  const breakdown = useMemo(() => {
+    const days = rangeDays(range);
+    const end = todayKey ? new Date(todayKey + "T00:00:00") : new Date(0);
+    const start = new Date(end);
+    start.setDate(end.getDate() - (days - 1));
+    const byCat = new Map<string, number>();
+    if (todayKey) {
+      for (const t of transactions) {
+        if (t.type !== "EXPENSE") continue;
+        const key = String(t.date || "").slice(0, 10);
+        const d = new Date(key + "T00:00:00");
+        if (Number.isNaN(d.getTime()) || d < start || d > end) continue;
+        const label = t.category || (locale === "id" ? "Lainnya" : "Other");
+        byCat.set(label, (byCat.get(label) || 0) + Math.abs(Number(t.amount || 0)));
+      }
+    }
+    const rows = Array.from(byCat.entries()).map(([label, amount]) => ({ label, amount })).sort((a, b) => b.amount - a.amount);
+    const top = rows.slice(0, 6);
+    const rest = rows.slice(6).reduce((s, r) => s + r.amount, 0);
+    const finalRows = rest > 0 ? [...top, { label: locale === "id" ? "Lainnya" : "Other", amount: rest }] : top;
+    const total = finalRows.reduce((s, r) => s + r.amount, 0);
+    return finalRows.map((r) => ({ ...r, value: total > 0 ? Math.round((r.amount / total) * 100) : 0 }));
+  }, [transactions, range, todayKey, locale]);
+
+  const totalAmount = breakdown.reduce((s, i) => s + i.amount, 0);
+  const rangeLabel = range === "1m" ? (locale === "id" ? "1 bulan" : "1 month") : range === "3m" ? (locale === "id" ? "3 bulan" : "3 months") : range === "6m" ? (locale === "id" ? "6 bulan" : "6 months") : (locale === "id" ? "1 tahun" : "1 year");
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold sm:text-lg text-slate-900">{m.dashboard.expenseBreakdown}</h2>
-          <p className="mt-1 text-xs md:text-sm text-slate-500">{m.dashboard.currentMonthComposition}</p>
+          <p className="mt-1 text-xs md:text-sm text-slate-500">{locale === "id" ? `Per kategori (${rangeLabel} terakhir)` : `By category (last ${rangeLabel})`}</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">{m.dashboard.periodLabel}</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs md:text-sm font-medium text-slate-600">{formatCurrency(totalAmount)}</span>
       </div>
-      <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
-        <div className="relative h-48 w-48 shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={expenseBreakdown} dataKey="value" nameKey="label" innerRadius={58} outerRadius={80} paddingAngle={2} stroke="none">
-                {expenseBreakdown.map((entry) => (<Cell key={entry.label} fill={entry.color} />))}
-              </Pie>
-              <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 8px 24px rgba(15,23,42,0.06)" }} formatter={(value, name) => [`${Number(value ?? 0)}%`, String(name ?? "")]} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-xs md:text-sm text-slate-500">{m.common.total}</p>
-            <p className="text-xs md:text-sm font-semibold text-slate-900">{formatCurrency(totalExpense())}</p>
-          </div>
-        </div>
-        <div className="w-full flex-1 space-y-3">
-          {expenseBreakdown.map((item) => (
-            <div key={item.label} className="flex items-center justify-between gap-3 text-xs md:text-sm">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="truncate text-slate-600">{item.label}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="hidden text-xs md:text-sm text-slate-400 sm:inline">{formatCurrency(item.amount)}</span>
-                <span className="w-8 text-right font-medium text-slate-800">{item.value}%</span>
+      <div className="mt-5 space-y-4">
+        {breakdown.length === 0 ? (
+          <p className="text-xs md:text-sm text-slate-400">{locale === "id" ? "Belum ada pengeluaran." : "No expenses yet."}</p>
+        ) : breakdown.map((item) => (
+          <div key={item.label} className="min-w-0">
+            <div className="flex items-center justify-between gap-3 text-xs md:text-sm">
+              <span className="truncate font-medium text-slate-700">{item.label}</span>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="text-slate-400">{formatCurrency(item.amount)}</span>
+                <span className="w-10 text-right font-semibold text-slate-800">{item.value}%</span>
               </div>
             </div>
-          ))}
-          <div className="border-t border-slate-100 pt-2 text-xs md:text-sm text-slate-400">{total}% {m.dashboard.allocated}</div>
-        </div>
+            <div className="mt-2 h-2 rounded-full bg-slate-100">
+              <div className="h-2 rounded-full bg-teal-600" style={{ width: `${Math.max(0, Math.min(100, item.value))}%` }} />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

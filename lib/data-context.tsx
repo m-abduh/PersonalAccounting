@@ -20,7 +20,7 @@ export type DashboardData = {
   liabilities: LiabilityRow[];
   transactions: TransactionRow[];
   recentTransactions: TransactionRow[];
-  upcomingPayments: { name: string; dueDate: string | null; due?: string | null; amount: number; status: string }[];
+  upcomingPayments: { id?: string; name: string; type?: string; dueDate: string | null; due?: string | null; amount: number; status: string }[];
   budgets: BudgetRow[];
   categories: CategoryRow[];
   chartAccounts: ChartAccountRow[];

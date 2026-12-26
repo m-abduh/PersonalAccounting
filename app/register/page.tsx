@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { useLocale } from "@/lib/i18n";
 import { api } from "@/lib/api";
@@ -20,23 +18,6 @@ function GoogleIcon() {
 
 export default function RegisterPage() {
   const { m } = useLocale();
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function devLogin() {
-    try {
-      setLoading(true);
-      setError(null);
-      await api.post("/auth/dev-login", { email: "imuhammadabduh@gmail.com", name: "Ibrahim" });
-      router.push("/dashboard");
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Login failed");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-slate-900">
@@ -51,22 +32,12 @@ export default function RegisterPage() {
 
           <a
             href={api.loginUrl("google")}
-            className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800"
           >
             <GoogleIcon />
             <span>{m.marketing.continueGoogle}</span>
           </a>
 
-          <button
-            type="button"
-            onClick={devLogin}
-            disabled={loading}
-            className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-60"
-          >
-            {loading ? "Creating..." : "Dev login (local)"}
-          </button>
-
-          {error ? <p className="mt-3 text-center text-xs text-rose-600 md:text-sm">{error}</p> : null}
           <p className="mt-6 text-center text-xs text-slate-500 md:text-sm">{m.marketing.oauthNote}</p>
 
           <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs text-slate-600 md:text-sm">

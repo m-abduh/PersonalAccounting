@@ -44,7 +44,7 @@ export function useFinance() {
     const categories = d.categories;
 
     const accountBalance = (name: string) => accounts.find((a) => a.name === name)?.balance ?? 0;
-    const allAccountBalances = () => accounts.map((a) => ({ name: a.name, balance: a.balance }));
+    const allAccountBalances = () => accounts.map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
     const totalCashBank = () => d.kpis.cashBank;
     const totalIncome = () => d.kpis.totalIncome;
     const totalExpense = () => d.kpis.totalExpense;
@@ -64,23 +64,32 @@ export function useFinance() {
         .filter((t) => t.type === "INCOME" && t.category === category)
         .reduce((s, t) => s + n(t.amount), 0);
     };
-    const openingEquity = () => {
-      const openingCashBank = accounts.reduce((s, a) => s + n(a.openingBalance), 0);
-      const openingFixed = totalFixedAssets();
-      const openingLiab = liabilities.reduce((s, l) => s + n(l.outstanding), 0);
-      return openingCashBank + openingFixed - openingLiab;
-    };
+    const openingEquity = () => netWorth() - netIncome();
     const currentEquity = () => openingEquity() + netIncome();
 
     const recentTransactions = d.recentTransactions;
-    const upcomingPayments = d.upcomingPayments.map((p: any) => ({
-      id: p.id ?? p.name,
-      name: p.name,
-      due: p.dueDate ?? p.due ?? "",
-      amount: formatCurrency(n(p.amount)),
-      amountNum: n(p.amount),
-      status: p.status === "ACTIVE" ? "Due soon" : p.status,
-    }));
+    const upcomingPayments = d.upcomingPayments.map((p: any) => {
+      const dueDate = p.dueDate ?? p.due ?? "";
+      const amountNum = n(p.amount);
+      let status = "scheduled";
+      if (dueDate) {
+        const due = new Date(`${dueDate}T00:00:00Z`);
+        const today = new Date();
+        const todayUtc = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+        const diffDays = Math.round((due.getTime() - todayUtc.getTime()) / 86400000);
+        if (diffDays < 0) status = "overdue";
+        else if (diffDays <= 7) status = "due_soon";
+      }
+      return {
+        id: p.id ?? p.name,
+        name: p.name,
+        due: dueDate,
+        dueDate,
+        amount: formatCurrency(amountNum),
+        amountNum,
+        status,
+      };
+    });
 
     const expenseBreakdown = d.expenseBreakdown;
     const accountDistribution = d.accountDistribution;
@@ -134,23 +143,29 @@ export function useFinance() {
       balance: accountBalance("BCA"),
     }));
 
+    const nonPnlExpenseNames = new Set(["Loan Repayment", "Asset Purchase"]);
+    const pnlIncomeCategories = categories.filter((c: any) => c.kind === "INCOME");
+    const pnlExpenseCategories = categories.filter((c: any) => c.kind === "EXPENSE" && !nonPnlExpenseNames.has(c.name));
+    const pnlIncomeTotal = pnlIncomeCategories.reduce((s: number, c: any) => s + incomeByCategory(c.name), 0);
+    const pnlExpenseTotal = pnlExpenseCategories.reduce((s: number, c: any) => s + spentByCategory(c.name), 0);
+    // include any income/expense not covered by known category rows (uncategorized)
+    const knownIncome = new Set(pnlIncomeCategories.map((c: any) => c.name));
+    const knownExpense = new Set(categories.filter((c: any) => c.kind === "EXPENSE").map((c: any) => c.name));
+    const uncategorizedIncome = transactions.filter((t) => t.type === "INCOME" && !knownIncome.has(t.category ?? "")).reduce((s, t) => s + n(t.amount), 0);
+    const uncategorizedExpense = transactions.filter((t) => t.type === "EXPENSE" && !knownExpense.has(t.category ?? "") && !nonPnlExpenseNames.has(t.category ?? "")).reduce((s, t) => s + Math.abs(n(t.amount)), 0);
+    const pnlNet = (pnlIncomeTotal + uncategorizedIncome) - (pnlExpenseTotal + uncategorizedExpense);
+    const openingEquityBalanced = totalAssets() - totalLiabilities() - pnlNet;
+
     const trialBalance = [
-      { account: "Cash (1001)", debit: accountBalance("Cash"), credit: 0 },
-      { account: "Bank - BCA (1002)", debit: accountBalance("BCA"), credit: 0 },
-      { account: "Bank - Mandiri (1003)", debit: accountBalance("Mandiri"), credit: 0 },
-      { account: "E-Wallet - GoPay (1004)", debit: accountBalance("GoPay"), credit: 0 },
-      { account: "Property (1201)", debit: fixedAssets.find((a) => a.name === "Property")?.value ?? 0, credit: 0 },
-      { account: "Vehicle (1202)", debit: fixedAssets.find((a) => a.name === "Vehicle")?.value ?? 0, credit: 0 },
-      { account: "Personal Loan (2001)", debit: 0, credit: liabilityBalance("Personal Loan") },
-      { account: "Credit Card Payable (2002)", debit: 0, credit: liabilityBalance("Credit Card") },
-      { account: "Owner Capital (3001)", debit: 0, credit: openingEquity() },
-      { account: "Salary Income (4001)", debit: 0, credit: incomeByCategory("Salary") },
-      { account: "Freelance Income (4002)", debit: 0, credit: incomeByCategory("Freelance") },
-      { account: "Food Expense (5001)", debit: spentByCategory("Food"), credit: 0 },
-      { account: "Transport Expense (5002)", debit: spentByCategory("Transport"), credit: 0 },
-      { account: "Utilities Expense (5003)", debit: spentByCategory("Utilities"), credit: 0 },
-      { account: "Entertainment Expense (5004)", debit: spentByCategory("Entertainment"), credit: 0 },
-    ].filter((r) => r.debit !== 0 || r.credit !== 0);
+      ...accounts.map((a, i) => ({ account: `${a.name} (${1001 + i})`, debit: Math.max(0, n(a.balance)), credit: Math.max(0, -n(a.balance)) })),
+      ...fixedAssets.map((a, i) => ({ account: `${a.name} (${1201 + i})`, debit: n(a.value ?? a.currentValue), credit: 0 })),
+      ...liabilities.map((l, i) => ({ account: `${l.name} (${2001 + i})`, debit: 0, credit: n(l.balance) })),
+      { account: "Owner Capital / Opening Equity (3001)", debit: openingEquityBalanced < 0 ? Math.abs(openingEquityBalanced) : 0, credit: Math.max(0, openingEquityBalanced) },
+      ...pnlIncomeCategories.map((c: any, i: number) => ({ account: `${c.name} (${4001 + i})`, debit: 0, credit: incomeByCategory(c.name) })),
+      ...(uncategorizedIncome > 0 ? [{ account: "Uncategorized Income (4099)", debit: 0, credit: uncategorizedIncome }] : []),
+      ...pnlExpenseCategories.map((c: any, i: number) => ({ account: `${c.name} (${5001 + i})`, debit: spentByCategory(c.name), credit: 0 })),
+      ...(uncategorizedExpense > 0 ? [{ account: "Uncategorized Expense (5099)", debit: uncategorizedExpense, credit: 0 }] : []),
+    ].filter((r) => Math.abs(r.debit) > 0.0001 || Math.abs(r.credit) > 0.0001);
 
     const incomeStatement = {
       income: [

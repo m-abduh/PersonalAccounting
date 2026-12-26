@@ -75,7 +75,7 @@ export default function AccountingPage() {
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label={m.accounting.totalDebit} value={formatCurrency(totalDebit)} note={m.accounting.currentPeriod} tone="neutral" icon={IconCalculator} />
         <StatCard label={m.accounting.totalCredit} value={formatCurrency(totalCredit)} note={m.accounting.currentPeriod} tone="neutral" icon={IconArrowUpRight} />
-        <StatCard label={m.accounting.balanceStatus} value={balanced ? m.accounting.balanced : m.accounting.unbalanced} note={m.accounting.debitEqualsCredit} tone={balanced ? "positive" : "negative"} valueTone={balanced ? "positive" : "negative"} icon={IconCircleCheck} />
+        <StatCard label={m.accounting.balanceStatus} value={balanced ? m.accounting.balanced : m.accounting.unbalanced} note={balanced ? m.accounting.debitEqualsCredit : `${m.accounting.difference}: ${formatCurrency(diff)}`} tone={balanced ? "positive" : "negative"} valueTone={balanced ? "positive" : "negative"} icon={IconCircleCheck} />
         <StatCard label={m.accounting.coaAccounts} value={String(coaAccounts.length)} note={m.accounting.activeLedgerAccounts} tone="neutral" icon={IconListNumbers} />
       </section>
 
@@ -226,7 +226,7 @@ export default function AccountingPage() {
           <CardHeader
             title={m.accounting.trialBalance}
             subtitle={m.accounting.trialBalanceSubtitle}
-            action={<Badge tone={totalDebit === totalCredit ? "success" : "danger"}>{totalDebit === totalCredit ? m.accounting.balanced : m.accounting.unbalanced}</Badge>}
+            action={<Badge tone={balanced ? "success" : "danger"}>{balanced ? m.accounting.balanced : m.accounting.unbalanced}</Badge>}
           />
           <TableWrap>
             <Table minWidth="min-w-[680px]">

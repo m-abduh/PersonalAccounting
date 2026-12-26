@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function TableWrap({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`overflow-x-auto overscroll-x-contain ${className}`.trim()}>{children}</div>;
+  return <div className={`overflow-x-auto overflow-y-visible overscroll-x-contain ${className}`.trim()}>{children}</div>;
 }
 
 type TableProps = {

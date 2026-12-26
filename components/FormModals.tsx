@@ -4,15 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAppData } from "@/lib/finance";
+import { formatCurrency } from "@/components/format";
 import type { AccountRow } from "@/lib/data-context";
 
 type BaseProps = { open: boolean; onClose: () => void; onSaved?: () => void };
 
-function Footer({ onClose, saving, submitLabel, cancelLabel = "Cancel" }: { onClose: () => void; saving: boolean; submitLabel: string; cancelLabel?: string }) {
+function Footer({ onClose, saving, submitLabel, cancelLabel = "Cancel", submitDisabled }: { onClose: () => void; saving: boolean; submitLabel: string; cancelLabel?: string; submitDisabled?: boolean }) {
   return (
     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
       <Button type="button" onClick={onClose} disabled={saving}>{cancelLabel}</Button>
-      <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : submitLabel}</Button>
+      <Button type="submit" variant="primary" disabled={saving || !!submitDisabled}>{saving ? "Saving..." : submitLabel}</Button>
     </div>
   );
 }
@@ -398,11 +399,20 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
     }
   }, [open, liability?.id, accounts.length, categories.length]);
 
+  const selectedAccount = accounts.find((a: any) => a.id === form.accountId);
+  const amount = Number(form.amount || 0);
+  const maxPayable = Math.max(0, Number(liability?.outstanding || 0));
+  const accountBalance = Number((selectedAccount as any)?.balance ?? 0);
+  const exceedsBalance = !!selectedAccount && amount > accountBalance;
+  const exceedsOutstanding = amount > maxPayable;
+  const invalidAmount = !(amount > 0) || exceedsBalance || exceedsOutstanding;
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!liability) return;
-    const amount = Number(form.amount || 0);
     if (!(amount > 0)) { setError("Amount must be greater than 0"); return; }
+    if (exceedsOutstanding) { setError("Amount cannot exceed outstanding liability"); return; }
+    if (exceedsBalance) { setError("Amount exceeds selected account balance"); return; }
     try {
       setSaving(true); setError(null);
       await api.post("/transactions", {
@@ -433,11 +443,28 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
         <Field label="Pay from account" required>
           <Select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} required>
             <option value="">Select account</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name} ({formatCurrency(Number(a.balance ?? 0))})</option>)}
           </Select>
+          {selectedAccount ? <p className="text-xs text-slate-500">Available balance: {formatCurrency(accountBalance)}</p> : null}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required /></Field>
+          <Field label="Amount" required>
+            <Input
+              type="number"
+              min="0"
+              max={maxPayable}
+              step="any"
+              value={form.amount}
+              onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              className={(exceedsBalance || exceedsOutstanding) ? "border-rose-300 text-rose-700 focus:border-rose-400 focus:ring-rose-100" : ""}
+              required
+            />
+            <div className="space-y-1">
+              <p className="text-xs text-slate-500">Max payable: {formatCurrency(maxPayable)}</p>
+              {exceedsOutstanding ? <p className="text-xs font-medium text-rose-600">Amount exceeds outstanding liability.</p> : null}
+              {exceedsBalance ? <p className="text-xs font-medium text-rose-600">Insufficient account balance ({formatCurrency(accountBalance)} available).</p> : null}
+            </div>
+          </Field>
           <Field label="Date" required><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /></Field>
         </div>
         <Field label="Category">
@@ -448,7 +475,7 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
         </Field>
         <Field label="Description" required><Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></Field>
         <p className="text-xs text-slate-500">Mekanisme: uang keluar dari akun (expense) + sisa kewajiban (outstanding) berkurang. Tidak ada double-count sebagai pengeluaran baru di luar transaksi ini.</p>
-        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Record payment" /></div>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Record payment" submitDisabled={saving || invalidAmount || !form.accountId || !form.date || !form.description} /></div>
       </form>
     </Modal>
   );

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n";
+import { useAppData } from "@/lib/data-context";
 
 export function MarketingHeader() {
   const { m, locale, setLocale } = useLocale();
+  const { user, loading } = useAppData();
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -26,8 +29,14 @@ export function MarketingHeader() {
             <option value="en">EN</option>
             <option value="id">ID</option>
           </select>
-          <Link href="/login" className="hidden rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:inline-flex md:text-sm">{m.marketing.signIn}</Link>
-          <Link href="/register" className="inline-flex items-center rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-teal-800 md:text-sm">{m.marketing.getStarted}</Link>
+          {!loading && user ? (
+            <Link href="/dashboard" className="inline-flex items-center rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-teal-800 md:text-sm">{m.marketing.goToDashboard}</Link>
+          ) : (
+            <>
+              <Link href="/login" className="hidden rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:inline-flex md:text-sm">{m.marketing.signIn}</Link>
+              <Link href="/register" className="inline-flex items-center rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-teal-800 md:text-sm">{m.marketing.getStarted}</Link>
+            </>
+          )}
         </div>
       </div>
     </header>

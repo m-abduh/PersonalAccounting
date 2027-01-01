@@ -30,7 +30,7 @@ function Eyebrow({ children }: { children: string }) {
 export function HeroSection() {
   const { m } = useLocale();
   return (
-    <section className="relative overflow-hidden border-b border-slate-200 bg-white">
+    <section id="home" className="relative overflow-hidden border-b border-slate-200 bg-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(20,184,166,0.10),_transparent_60%)]" />
       <Container className="relative pb-16 pt-16 sm:pb-20 sm:pt-24">
         <div className="mx-auto max-w-3xl text-center">

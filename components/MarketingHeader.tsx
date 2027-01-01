@@ -15,8 +15,13 @@ export function MarketingHeader() {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">PA</div>
           <span className="text-base font-semibold text-slate-900">{m.app.name}</span>
         </Link>
-        <nav className="hidden items-center gap-6 text-xs font-medium text-slate-600 sm:flex md:text-sm">
+        <nav className="hidden items-center gap-5 text-xs font-medium text-slate-600 lg:flex md:text-sm">
+          <Link href="/#home" className="hover:text-slate-900">{m.marketing.home}</Link>
           <Link href="/#features" className="hover:text-slate-900">{m.marketing.features}</Link>
+          <Link href="/#how-it-works" className="hover:text-slate-900">{m.landing.howLabel}</Link>
+          <Link href="/#insights" className="hover:text-slate-900">{m.landing.insightsLabel}</Link>
+          <Link href="/#security" className="hover:text-slate-900">{m.landing.securityLabel}</Link>
+          <Link href="/#faq" className="hover:text-slate-900">{m.landing.faqLabel}</Link>
           <Link href="/plan" className="hover:text-slate-900">{m.marketing.pricing}</Link>
         </nav>
         <div className="flex items-center gap-2">

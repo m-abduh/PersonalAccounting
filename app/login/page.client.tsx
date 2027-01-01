@@ -36,7 +36,7 @@ export default function LoginPageClient() {
           <p className="mt-2 text-center text-sm leading-6 text-slate-600">{m.marketing.loginBody}</p>
 
           <a
-            href={api.loginUrl("google", safeNext || undefined)}
+            href={api.loginUrl("google", safeNext || undefined, "login")}
             className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800"
           >
             <GoogleIcon />

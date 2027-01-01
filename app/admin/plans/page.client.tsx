@@ -66,11 +66,23 @@ export default function PlansPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
 
   async function load() {
     try { setLoading(true); setError(null); setRows(await adminApi.plans()); }
     catch (e: any) { setError(e?.message || "Failed to load plans"); }
     finally { setLoading(false); }
+  }
+  async function syncPaddle() {
+    try {
+      setSyncing(true); setError(null); setSyncMsg(null);
+      const res = await adminApi.syncPlansFromPaddle();
+      setSyncMsg(res.message || `Synced from Paddle. Created ${res.created}, updated ${res.updated}.`);
+      await load();
+    } catch (e: any) {
+      setError(e?.message || "Failed to sync from Paddle");
+    } finally { setSyncing(false); }
   }
   useEffect(() => { void load(); }, []);
 
@@ -118,9 +130,10 @@ export default function PlansPage() {
     <>
       <PageHeader
         title="Pricing Plans"
-        subtitle="Plans offered by Personal Accounting. Paddle price/product IDs map plans to Paddle checkout & webhooks."
-        action={<Button variant="primary" onClick={openAdd}>Add plan</Button>}
+        subtitle="Plans offered by Personal Accounting. Sync from Paddle to import products/prices automatically."
+        action={<div className="flex items-center gap-2"><Button variant="secondary" onClick={() => void syncPaddle()} disabled={syncing}>{syncing ? "Syncing..." : "Sync from Paddle"}</Button><Button variant="primary" onClick={openAdd}>Add plan</Button></div>}
       />
+      {syncMsg ? <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{syncMsg}</div> : null}
       {error ? <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading plans...</div> : (
         <PricingCards

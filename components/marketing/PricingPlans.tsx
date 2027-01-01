@@ -19,6 +19,9 @@ export type PricingPlan = {
   cta: string;
   paddlePriceId?: string | null;
   features?: string[];
+  isTrial?: boolean;
+  state?: "current" | "active" | "scheduled" | "used" | "locked" | "available";
+  disabledReason?: string;
 };
 
 export function usePricingPlans(): { plans: PricingPlan[]; bullets: string[] } {
@@ -54,12 +57,20 @@ export function PricingCards({ className = "", ctaHref = "/register", ctaDisable
   return (
     <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`.trim()}>
       <div className="grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0 xl:grid-cols-5">
-        {plans.map((p, idx) => (
-          <div key={p.name} className={`relative flex flex-col p-6 ${p.popular ? "bg-teal-50/40" : "bg-white"}`}>
+        {plans.map((p, idx) => {
+          const disabled = ctaDisabled || p.state === "current" || p.state === "active" || p.state === "scheduled" || p.state === "used" || p.state === "locked";
+          const isCurrent = p.state === "current" || p.state === "active";
+          const isTrial = !!p.isTrial;
+          const cardTone = isCurrent ? "bg-teal-50/60" : isTrial ? "bg-slate-50/70" : p.popular ? "bg-teal-50/40" : "bg-white";
+          const stateLabel = p.state === "current" ? "Current plan" : p.state === "scheduled" ? "Scheduled" : p.state === "used" ? "Used" : p.state === "locked" ? "Unavailable" : null;
+          return (
+          <div key={p.name} className={`relative flex flex-col p-6 ${cardTone} ${isTrial ? "border-t-4 border-t-slate-300 md:border-t-0 md:border-l-4 md:border-l-slate-200" : ""} ${isCurrent ? "ring-1 ring-inset ring-teal-200" : ""}`}>
             <div className="flex min-h-[28px] items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-2">
+              <div className="flex min-w-0 flex-wrap items-start gap-2">
                 <p className="text-sm font-semibold text-slate-900">{p.name}</p>
+                {isTrial ? <span className="inline-flex shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Trial</span> : null}
                 {p.badge ? <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${p.popular ? "bg-teal-700 text-white ring-teal-700" : "bg-emerald-50 text-emerald-700 ring-emerald-100"}`}>{p.badge}</span> : null}
+                {stateLabel ? <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${isCurrent ? "bg-teal-100 text-teal-800 ring-teal-200" : "bg-slate-100 text-slate-600 ring-slate-200"}`}>{stateLabel}</span> : null}
               </div>
               {renderPlanAction ? renderPlanAction(p, idx) : null}
             </div>
@@ -79,7 +90,7 @@ export function PricingCards({ className = "", ctaHref = "/register", ctaDisable
               ))}
             </ul>
             {onSelectPlan ? (
-              <button type="button" disabled={busyPlan === (p.id ?? p.name)} onClick={() => onSelectPlan(p)} className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${p.popular ? "bg-teal-700 text-white hover:bg-teal-800" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              <button type="button" disabled={disabled || busyPlan === (p.id ?? p.name)} onClick={() => onSelectPlan(p)} className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${p.popular && !disabled ? "bg-teal-700 text-white hover:bg-teal-800" : disabled ? "border border-slate-200 bg-slate-100 text-slate-500" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
                 {busyPlan === (p.id ?? p.name) ? "..." : p.cta}
               </button>
             ) : ctaDisabled ? (
@@ -91,8 +102,9 @@ export function PricingCards({ className = "", ctaHref = "/register", ctaDisable
                 {p.cta}
               </Link>
             )}
+            {p.disabledReason ? <p className="mt-2 text-center text-[11px] leading-4 text-slate-500">{p.disabledReason}</p> : null}
           </div>
-        ))}
+        )})}
       </div>
     </div>
   );

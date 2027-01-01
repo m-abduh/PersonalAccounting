@@ -15,6 +15,7 @@ export const adminApi = {
   createPlan: (body: any) => api.post<AdminPlan>("/admin/plans", body),
   updatePlan: (id: string, body: any) => api.patch<AdminPlan>(`/admin/plans/${id}`, body),
   deletePlan: (id: string) => api.del<{ ok: true }>(`/admin/plans/${id}`),
+  syncPlansFromPaddle: () => api.post<{ ok: boolean; created: number; updated: number; total: number; message?: string }>("/admin/plans/sync-paddle", {}),
 
   users: () => api.get<AdminUser[]>("/admin/users"),
   user: (id: string) => api.get<{ user: AdminUser; subscriptions: AdminSubscription[]; orders: AdminOrder[]; notes: { id: string; text: string; at: string }[] }>(`/admin/users/${id}`),

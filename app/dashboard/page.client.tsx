@@ -59,7 +59,7 @@ export default function DashboardPageClient() {
           items: [{ priceId: plan.paddlePriceId, quantity: 1 }],
           customer: user.email ? { email: user.email } : undefined,
           customData: { planSlug: plan.slug || plan.name, userId: user.id },
-          settings: { displayMode: "overlay", theme: "light", successUrl: `${window.location.origin}/dashboard?checkout=success` },
+          settings: { displayMode: "overlay", theme: "light", successUrl: `${window.location.origin}/checkout/success` },
         });
       } finally {
         router.replace("/dashboard");

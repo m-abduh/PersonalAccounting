@@ -57,6 +57,8 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
       headerAction={{ href: "/transactions/new", label: m.common.addTransaction }}
       planLabel={planLabel}
       planTitle={locale === "id" ? "Paket" : "Plan"}
+      planModalTitle={locale === "id" ? "Paket kamu" : "Your plan"}
+      planModalSubtitle={locale === "id" ? "Paket aktif kamu dan pilihan paket lainnya." : "Your current plan and other available plans."}
     >
       {children}
     </BaseAppShell>

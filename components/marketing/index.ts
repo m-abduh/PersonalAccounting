@@ -1,5 +1,6 @@
 export { MarketingHeader } from "../MarketingHeader";
 export { PricingCards, usePricingPlans } from "./PricingPlans";
+export type { PricingPlan } from "./PricingPlans";
 export {
   HeroSection,
   FeaturesSection,

@@ -283,13 +283,13 @@ function InsightCardBody() {
   if (locale === "id") {
     return (
       <>
-        Arus kas Anda <strong className="font-semibold text-emerald-600">positif</strong> dan rasio tabungan masih aman. <strong className="font-semibold text-teal-700">Makan &amp; minum</strong> adalah pengeluaran terbesar bulan ini � pertimbangkan batas anggaran yang lebih ketat agar tetap terjaga.
+        Arus kas Anda <strong className="font-semibold text-emerald-600">positif</strong> dan rasio tabungan masih aman. <strong className="font-semibold text-teal-700">Makan &amp; minum</strong> adalah pengeluaran terbesar bulan ini - pertimbangkan batas anggaran yang lebih ketat agar tetap terjaga.
       </>
     );
   }
   return (
     <>
-      Your cash flow is <strong className="font-semibold text-emerald-600">positive</strong> and your savings rate is on track. <strong className="font-semibold text-teal-700">Food &amp; dining</strong> is your top expense this month � consider setting a tighter budget to keep momentum.
+      Your cash flow is <strong className="font-semibold text-emerald-600">positive</strong> and your savings rate is on track. <strong className="font-semibold text-teal-700">Food &amp; dining</strong> is your top expense this month - consider setting a tighter budget to keep momentum.
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type BadgeTone = "success" | "warning" | "danger" | "neutral" | "info" | "teal";
+type BadgeTone = "success" | "warning" | "danger" | "neutral" | "info" | "teal" | "violet";
 
 const tones: Record<BadgeTone, string> = {
   success: "bg-emerald-50 text-emerald-700",
@@ -9,6 +9,7 @@ const tones: Record<BadgeTone, string> = {
   neutral: "bg-slate-100 text-slate-600",
   info: "bg-sky-50 text-sky-700",
   teal: "bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100",
+  violet: "bg-violet-50 text-violet-700",
 };
 
 export function Badge({ children, tone = "neutral", className = "" }: { children: ReactNode; tone?: BadgeTone; className?: string }) {

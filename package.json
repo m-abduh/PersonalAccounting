@@ -8,12 +8,15 @@
     "start": "next start",
     "lint": "eslint"
   },
-"dependencies": {
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.29",
     "@tabler/icons-react": "^3.61.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "^3.11.3"
+    "react-hook-form": "^7.94.0",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

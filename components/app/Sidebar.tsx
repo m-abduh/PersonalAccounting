@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { IconLogout } from "@tabler/icons-react";
-import { Menu } from "./Menu";
-import { useLocale } from "@/lib/i18n";
-import { useAppData } from "@/lib/finance";
+import { Nav, type NavGroup, type NavItem } from "./Nav";
 import { api } from "@/lib/api";
 
 type SidebarProps = {
@@ -12,6 +10,13 @@ type SidebarProps = {
   className?: string;
   onNavigate?: () => void;
   showBrand?: boolean;
+  brand: { name: string; subtitle: string; mark: string };
+  items?: NavItem[];
+  groups?: NavGroup[];
+  mainLabel?: string;
+  user: { name: string; email: string; avatarUrl?: string | null } | null;
+  logoutLabel: string;
+  loginHref?: string;
 };
 
 function initials(name?: string | null, email?: string | null) {
@@ -21,39 +26,30 @@ function initials(name?: string | null, email?: string | null) {
   return src.slice(0, 2).toUpperCase();
 }
 
-export function Sidebar({ active, className = "", onNavigate, showBrand = true }: SidebarProps) {
-  const { m, locale } = useLocale();
-  const { user } = useAppData();
+export function Sidebar({ active, className = "", onNavigate, showBrand = true, brand, items, groups, mainLabel, user, logoutLabel, loginHref = "/login" }: SidebarProps) {
   const router = useRouter();
   const name = user?.name || "User";
   const email = user?.email || "";
   const avatarUrl = user?.avatarUrl;
 
   async function logout() {
-    try {
-      await api.post("/auth/logout");
-    } finally {
-      router.push("/login");
-      router.refresh();
-    }
+    try { await api.post("/auth/logout"); } finally { router.push(loginHref); router.refresh(); }
   }
 
   return (
     <div className={`flex h-full flex-col bg-white ${className}`}>
       {showBrand ? (
         <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-base font-bold text-white shadow-sm">
-            PA
-          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">{brand.mark}</div>
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-slate-900">{m.app.name}</p>
-            <p className="truncate text-xs md:text-sm text-slate-500">{m.app.workspace}</p>
+            <p className="truncate text-base font-semibold text-slate-900">{brand.name}</p>
+            <p className="truncate text-xs text-slate-500 md:text-sm">{brand.subtitle}</p>
           </div>
         </div>
       ) : null}
 
       <div className="flex-1 overflow-y-auto">
-        <Menu active={active} onNavigate={onNavigate} />
+        <Nav active={active} onNavigate={onNavigate} items={items} groups={groups} mainLabel={mainLabel} />
       </div>
 
       <div className="space-y-2 border-t border-slate-200 p-4">
@@ -61,22 +57,16 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true }
           {avatarUrl ? (
             <img src={avatarUrl} alt={name} referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-inset ring-teal-200" />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">
-              {initials(name, email)}
-            </div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 md:text-sm">{initials(name, email)}</div>
           )}
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-slate-900">{name}</p>
             <p className="truncate text-xs text-slate-500 md:text-sm">{email}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-        >
+        <button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
           <IconLogout size={16} stroke={1.8} className="text-slate-400" />
-          <span>{locale === "id" ? "Keluar" : "Log out"}</span>
+          <span>{logoutLabel}</span>
         </button>
       </div>
     </div>

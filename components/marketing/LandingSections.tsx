@@ -22,6 +22,7 @@ import {
 import { useLocale } from "@/lib/i18n";
 import { PublicPricing } from "./PublicPricing";
 import { Container, Section, PrimaryButton, SecondaryButton } from "./ui";
+import { BrandLockup } from "@/components/ui/Brand";
 
 function Eyebrow({ children }: { children: string }) {
   return <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700 md:text-sm">{children}</p>;
@@ -437,10 +438,7 @@ export function LandingFooter() {
       <Container className="py-12">
         <div className="grid gap-10 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">PA</div>
-              <span className="text-base font-semibold text-slate-900">{m.app.name}</span>
-            </div>
+            <BrandLockup />
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">{m.landing.footerTagline}</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-3">

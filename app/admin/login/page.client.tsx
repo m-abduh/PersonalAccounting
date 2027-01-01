@@ -7,6 +7,7 @@ import { MarketingHeader } from "@/components/MarketingHeader";
 import { useLocale } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { useAppData } from "@/lib/data-context";
+import { BrandMark } from "@/components/ui/Brand";
 
 function GoogleIcon() {
   return (
@@ -37,8 +38,9 @@ export default function AdminLoginPage() {
       <main className="mx-auto flex max-w-6xl justify-center px-4 py-16 sm:px-6 sm:py-24">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex justify-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-sm font-bold text-white shadow-sm">PA</div>
+            <BrandMark className="h-12 w-12 shrink-0" />
           </div>
+          <p className="mt-4 text-center text-base font-semibold text-slate-900">Budget <span className="text-sm font-medium text-slate-500">by Koqen</span></p>
           <p className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Admin Panel</p>
           <h1 className="mt-2 text-center text-2xl font-semibold tracking-tight text-slate-900">Sign in to Admin</h1>
           <p className="mt-2 text-center text-sm leading-6 text-slate-600">Use your Google account to access the Personal Accounting admin panel.</p>

@@ -8,6 +8,7 @@ import { Nav, type NavGroup, type NavItem } from "./Nav";
 import { Sidebar } from "./Sidebar";
 import { api } from "@/lib/api";
 import { billingApi, type MyOrder } from "@/lib/billing/api";
+import { BrandLockup } from "@/components/ui/Brand";
 
 type HeaderAction = { href: string; label: string };
 
@@ -93,13 +94,7 @@ export function AppShell({ active, title, subtitle, children, brand, items, grou
           <button type="button" aria-label="Close menu" tabIndex={open ? 0 : -1} onClick={close} className={`absolute inset-0 bg-slate-900/35 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`} />
           <aside id="mobile-nav" className={`absolute inset-y-0 left-0 flex w-[min(84vw,320px)] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out ${open ? "translate-x-0" : "-translate-x-full"}`}>
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">{brand.mark}</div>
-                <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-slate-900">{brand.name}</p>
-                  <p className="truncate text-xs text-slate-500 md:text-sm">{brand.subtitle}</p>
-                </div>
-              </div>
+              <BrandLockup className="flex min-w-0 items-center gap-3" />
               <button type="button" onClick={close} tabIndex={open ? 0 : -1} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Close menu">
                 <IconX size={18} stroke={1.8} />
               </button>

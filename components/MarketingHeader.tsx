@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n";
 import { useAppData } from "@/lib/data-context";
+import { BrandLockup } from "@/components/ui/Brand";
 
 export function MarketingHeader() {
   const { m, locale, setLocale } = useLocale();
@@ -11,9 +12,8 @@ export function MarketingHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">PA</div>
-          <span className="text-base font-semibold text-slate-900">{m.app.name}</span>
+        <Link href="/" className="flex items-center">
+          <BrandLockup />
         </Link>
         <nav className="hidden items-center gap-5 text-xs font-medium text-slate-600 lg:flex md:text-sm">
           <Link href="/#home" className="hover:text-slate-900">{m.marketing.home}</Link>

@@ -6,6 +6,7 @@ import { IconLogout } from "@tabler/icons-react";
 import { Nav, type NavGroup, type NavItem } from "./Nav";
 import { api } from "@/lib/api";
 import { billingApi, type MyOrder } from "@/lib/billing/api";
+import { BrandLockup } from "@/components/ui/Brand";
 
 type SidebarProps = {
   active: string;
@@ -61,12 +62,8 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true, 
   return (
     <div className={`flex h-full flex-col bg-white ${className}`}>
       {showBrand ? (
-        <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-white shadow-sm">{brand.mark}</div>
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-slate-900">{brand.name}</p>
-            <p className="truncate text-xs text-slate-500 md:text-sm">{brand.subtitle}</p>
-          </div>
+        <div className="flex h-16 items-center border-b border-slate-200 px-5">
+          <BrandLockup />
         </div>
       ) : null}
 

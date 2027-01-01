@@ -11,3 +11,5 @@ export { Modal } from "./Modal";
 
 export { ActionMenu } from "./ActionMenu";
 export type { ActionMenuItem } from "./ActionMenu";
+
+export { BrandMark, BrandName, BrandLockup } from "./Brand";

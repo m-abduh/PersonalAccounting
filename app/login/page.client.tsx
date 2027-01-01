@@ -21,6 +21,7 @@ export default function LoginPageClient() {
   const { m } = useLocale();
   const search = useSearchParams();
   const next = search.get("next");
+  const error = search.get("error");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   const registerHref = safeNext ? `/register?next=${encodeURIComponent(safeNext)}` : "/register";
 
@@ -34,6 +35,12 @@ export default function LoginPageClient() {
           </div>
           <h1 className="mt-5 text-center text-2xl font-semibold tracking-tight text-slate-900">{m.marketing.loginTitle}</h1>
           <p className="mt-2 text-center text-sm leading-6 text-slate-600">{m.marketing.loginBody}</p>
+
+          {error === "already_registered" ? (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              This Google account is already registered. Please sign in.
+            </div>
+          ) : null}
 
           <a
             href={api.loginUrl("google", safeNext || undefined, "login")}

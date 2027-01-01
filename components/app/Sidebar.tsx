@@ -55,7 +55,7 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true, 
   }, [planOpen]);
 
   async function logout() {
-    try { await api.post("/auth/logout"); } finally { router.push(loginHref); router.refresh(); }
+    try { await api.post("/auth/logout"); } catch { /* ignore - clear local session anyway */ } finally { router.push(loginHref); router.refresh(); }
   }
 
   return (

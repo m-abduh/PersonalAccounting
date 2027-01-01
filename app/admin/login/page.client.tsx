@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
           ) : null}
 
           <a
-            href={api.loginUrl("google")}
+            href={api.loginUrl("google", "/admin/dashboard", "admin")}
             className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800"
           >
             <GoogleIcon />

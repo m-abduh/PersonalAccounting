@@ -7,7 +7,6 @@ export {
   HowItWorksSection,
   InsightsSection,
   SecuritySection,
-  PricingSection,
   PromotionsSection,
   FaqSection,
   FinalCtaSection,

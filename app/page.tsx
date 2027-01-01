@@ -7,7 +7,6 @@ import {
   HowItWorksSection,
   InsightsSection,
   SecuritySection,
-  PricingSection,
   PromotionsSection,
   FaqSection,
   FinalCtaSection,
@@ -24,7 +23,6 @@ export default function LandingPage() {
         <HowItWorksSection />
         <InsightsSection />
         <SecuritySection />
-        <PricingSection />
         <PromotionsSection />
         <FaqSection />
         <FinalCtaSection />

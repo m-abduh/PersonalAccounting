@@ -44,7 +44,7 @@ export const api = {
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PATCH", body: JSON.stringify(body ?? {}) }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-  loginUrl: (provider: "google", next?: string, intent?: "login" | "register") => {
+  loginUrl: (provider: "google", next?: string, intent?: "login" | "register" | "admin") => {
     const url = new URL(`${API_URL}/auth/${provider}`);
     if (next && next.startsWith("/")) url.searchParams.set("next", next);
     if (intent) url.searchParams.set("intent", intent);

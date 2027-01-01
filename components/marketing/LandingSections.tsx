@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -47,7 +47,7 @@ export function HeroSection() {
             <PrimaryButton href="/register" className="w-full sm:w-auto">
               {m.landing.ctaPrimary} <IconArrowRight size={16} stroke={1.8} />
             </PrimaryButton>
-            <SecondaryButton href="#pricing" className="w-full sm:w-auto">
+            <SecondaryButton href="/plan" className="w-full sm:w-auto">
               {m.landing.ctaSecondary}
             </SecondaryButton>
           </div>
@@ -323,21 +323,6 @@ export function SecuritySection() {
   );
 }
 
-export function PricingSection() {
-  const { m } = useLocale();
-  return (
-    <section id="pricing" className="border-y border-slate-200 bg-white py-16 sm:py-20">
-      <Container>
-        <div className="mx-auto max-w-2xl text-center">
-          <Eyebrow>{m.marketing.pricing}</Eyebrow>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{m.marketing.pricingTitle}</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">{m.marketing.pricingBody}</p>
-        </div>
-        <PublicPricing />
-      </Container>
-    </section>
-  );
-}
 
 export function PromotionsSection() {
   const { m } = useLocale();

@@ -27,6 +27,20 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
     settings: m.nav.settings,
   });
 
+  const plan = user?.currentPlan ?? null;
+  const planLabel = (() => {
+    if (!plan) return locale === "id" ? "Tanpa paket aktif" : "No active plan";
+    if (plan.daysLeft != null) {
+      const dayWord = locale === "id" ? "hari" : (plan.daysLeft === 1 ? "day" : "days");
+      const leftWord = locale === "id" ? "sisa" : "left";
+      const used = plan.daysUsed != null && plan.totalDays != null
+        ? (locale === "id" ? ` · hari ke-${Math.min(plan.daysUsed + 1, plan.totalDays)}/${plan.totalDays}` : ` · day ${Math.min(plan.daysUsed + 1, plan.totalDays)}/${plan.totalDays}`)
+        : "";
+      return `${plan.name} · ${plan.daysLeft} ${dayWord} ${leftWord}${used}`;
+    }
+    return plan.name;
+  })();
+
   return (
     <BaseAppShell
       active={active}
@@ -41,6 +55,8 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
       loginHref="/login"
       logoutLabel={locale === "id" ? "Keluar" : "Log out"}
       headerAction={{ href: "/transactions/new", label: m.common.addTransaction }}
+      planLabel={planLabel}
+      planTitle={locale === "id" ? "Paket" : "Plan"}
     >
       {children}
     </BaseAppShell>

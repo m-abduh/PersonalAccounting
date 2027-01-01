@@ -25,6 +25,8 @@ type AppShellProps = {
   loginHref?: string;
   logoutLabel: string;
   headerAction?: HeaderAction;
+  planLabel?: string | null;
+  planTitle?: string;
 };
 
 function initials(name?: string | null, email?: string | null) {
@@ -34,7 +36,7 @@ function initials(name?: string | null, email?: string | null) {
   return src.slice(0, 2).toUpperCase();
 }
 
-export function AppShell({ active, title, subtitle, children, brand, items, groups, mainLabel, user, loading, requireAuth, loginHref = "/login", logoutLabel, headerAction }: AppShellProps) {
+export function AppShell({ active, title, subtitle, children, brand, items, groups, mainLabel, user, loading, requireAuth, loginHref = "/login", logoutLabel, headerAction, planLabel, planTitle }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -65,7 +67,7 @@ export function AppShell({ active, title, subtitle, children, brand, items, grou
     <div className="h-screen overflow-hidden bg-[#F7F8FA] text-slate-900">
       <div className="flex h-full">
         <aside className="hidden w-[260px] shrink-0 border-r border-slate-200 bg-white lg:block">
-          <Sidebar active={active} brand={brand} items={items} groups={groups} mainLabel={mainLabel} user={user} logoutLabel={logoutLabel} loginHref={loginHref} />
+          <Sidebar active={active} brand={brand} items={items} groups={groups} mainLabel={mainLabel} user={user} logoutLabel={logoutLabel} loginHref={loginHref} planLabel={planLabel} planTitle={planTitle} />
         </aside>
 
         <div className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
@@ -84,11 +86,17 @@ export function AppShell({ active, title, subtitle, children, brand, items, grou
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <Nav active={active} onNavigate={close} items={items} groups={groups} mainLabel={mainLabel} />
-            </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <Nav active={active} onNavigate={close} items={items} groups={groups} mainLabel={mainLabel} />
+          </div>
 
             <div className="shrink-0 space-y-3 border-t border-slate-200 p-4">
+              {planLabel ? (
+                <div className="rounded-xl border border-teal-100 bg-teal-50/60 px-3 py-2">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-teal-700">{planTitle ?? "Plan"}</p>
+                  <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{planLabel}</p>
+                </div>
+              ) : null}
               {headerAction ? (
                 <Link href={headerAction.href} onClick={close} tabIndex={open ? 0 : -1} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-base font-medium text-white hover:bg-teal-800">
                   <IconPlus size={16} stroke={1.8} />

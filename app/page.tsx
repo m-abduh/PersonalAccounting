@@ -8,6 +8,7 @@ import {
   InsightsSection,
   SecuritySection,
   PricingSection,
+  PromotionsSection,
   FaqSection,
   FinalCtaSection,
   LandingFooter,
@@ -24,6 +25,7 @@ export default function LandingPage() {
         <InsightsSection />
         <SecuritySection />
         <PricingSection />
+        <PromotionsSection />
         <FaqSection />
         <FinalCtaSection />
       </main>

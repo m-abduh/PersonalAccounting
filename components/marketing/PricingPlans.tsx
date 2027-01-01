@@ -6,6 +6,8 @@ import { IconCheck } from "@tabler/icons-react";
 import { useLocale } from "@/lib/i18n";
 
 export type PricingPlan = {
+  id?: string;
+  slug?: string;
   name: string;
   price: string;
   period: string;
@@ -15,6 +17,8 @@ export type PricingPlan = {
   badge?: string;
   monthly: string | null;
   cta: string;
+  paddlePriceId?: string | null;
+  features?: string[];
 };
 
 export function usePricingPlans(): { plans: PricingPlan[]; bullets: string[] } {
@@ -38,9 +42,11 @@ type PricingCardsProps = {
   bullets?: string[];
   bulletsByPlan?: Record<string, string[]>;
   renderPlanAction?: (plan: PricingPlan, index: number) => React.ReactNode;
+  onSelectPlan?: (plan: PricingPlan) => void;
+  busyPlan?: string | null;
 };
 
-export function PricingCards({ className = "", ctaHref = "/register", ctaDisabled = false, plans: plansProp, bullets: bulletsProp, bulletsByPlan, renderPlanAction }: PricingCardsProps) {
+export function PricingCards({ className = "", ctaHref = "/register", ctaDisabled = false, plans: plansProp, bullets: bulletsProp, bulletsByPlan, renderPlanAction, onSelectPlan, busyPlan }: PricingCardsProps) {
   const { m } = useLocale();
   const defaults = usePricingPlans();
   const plans = plansProp ?? defaults.plans;
@@ -65,14 +71,18 @@ export function PricingCards({ className = "", ctaHref = "/register", ctaDisable
             {p.monthly ? <p className="mt-1 text-xs text-slate-500 md:text-sm">~ {p.monthly} {m.marketing.perMonth}</p> : <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.marketing.billedTrial}</p>}
             <p className="mt-3 min-h-[40px] text-sm leading-6 text-slate-600">{p.desc}</p>
             <ul className="mt-5 flex-1 space-y-2.5 border-t border-slate-100 pt-5">
-              {(bulletsByPlan?.[p.name] ?? bullets).map((b) => (
+              {(p.features?.length ? p.features : (bulletsByPlan?.[p.name] ?? bullets)).map((b) => (
                 <li key={b} className="flex items-start gap-2 text-sm text-slate-600">
                   <IconCheck size={16} stroke={1.8} className="mt-0.5 shrink-0 text-teal-600" />
                   <span>{b}</span>
                 </li>
               ))}
             </ul>
-            {ctaDisabled ? (
+            {onSelectPlan ? (
+              <button type="button" disabled={busyPlan === (p.id ?? p.name)} onClick={() => onSelectPlan(p)} className={`mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${p.popular ? "bg-teal-700 text-white hover:bg-teal-800" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                {busyPlan === (p.id ?? p.name) ? "..." : p.cta}
+              </button>
+            ) : ctaDisabled ? (
               <button type="button" disabled className={`mt-6 inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium opacity-60 ${p.popular ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
                 {p.cta}
               </button>

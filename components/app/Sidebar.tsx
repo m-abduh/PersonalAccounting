@@ -17,6 +17,8 @@ type SidebarProps = {
   user: { name: string; email: string; avatarUrl?: string | null } | null;
   logoutLabel: string;
   loginHref?: string;
+  planLabel?: string | null;
+  planTitle?: string;
 };
 
 function initials(name?: string | null, email?: string | null) {
@@ -26,7 +28,7 @@ function initials(name?: string | null, email?: string | null) {
   return src.slice(0, 2).toUpperCase();
 }
 
-export function Sidebar({ active, className = "", onNavigate, showBrand = true, brand, items, groups, mainLabel, user, logoutLabel, loginHref = "/login" }: SidebarProps) {
+export function Sidebar({ active, className = "", onNavigate, showBrand = true, brand, items, groups, mainLabel, user, logoutLabel, loginHref = "/login", planLabel, planTitle = "Plan" }: SidebarProps) {
   const router = useRouter();
   const name = user?.name || "User";
   const email = user?.email || "";
@@ -53,6 +55,12 @@ export function Sidebar({ active, className = "", onNavigate, showBrand = true, 
       </div>
 
       <div className="space-y-2 border-t border-slate-200 p-4">
+        {planLabel ? (
+          <div className="rounded-xl border border-teal-100 bg-teal-50/60 px-3 py-2">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-teal-700">{planTitle}</p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{planLabel}</p>
+          </div>
+        ) : null}
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
           {avatarUrl ? (
             <img src={avatarUrl} alt={name} referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-inset ring-teal-200" />

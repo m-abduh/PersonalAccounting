@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   IconArrowRight,
   IconChartPie2,
@@ -19,7 +20,7 @@ import {
   IconBuildingBank,
 } from "@tabler/icons-react";
 import { useLocale } from "@/lib/i18n";
-import { PricingCards } from "./PricingPlans";
+import { PublicPricing } from "./PublicPricing";
 import { Container, Section, PrimaryButton, SecondaryButton } from "./ui";
 
 function Eyebrow({ children }: { children: string }) {
@@ -332,7 +333,36 @@ export function PricingSection() {
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{m.marketing.pricingTitle}</h2>
           <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">{m.marketing.pricingBody}</p>
         </div>
-        <PricingCards className="mt-10" />
+        <PublicPricing />
+      </Container>
+    </section>
+  );
+}
+
+export function PromotionsSection() {
+  const { m } = useLocale();
+  const [promos, setPromos] = useState<{ id: string; name: string; description?: string | null; discount: string; startsAt?: string; endsAt?: string }[]>([]);
+  useEffect(() => {
+    import("@/lib/billing/api").then((mod) => mod.billingApi.promotions().then(setPromos).catch(() => setPromos([])));
+  }, []);
+  if (!promos.length) return null;
+  return (
+    <section id="promos" className="border-b border-slate-200 bg-white py-12 sm:py-16">
+      <Container>
+        <div className="mx-auto max-w-3xl">
+          <Eyebrow>{m.marketing.promoCampaigns ?? "Promo campaigns"}</Eyebrow>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{m.marketing.promoTitle ?? "Current offers"}</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {promos.map((p) => (
+              <div key={p.id} className="rounded-2xl border border-teal-100 bg-teal-50/40 p-5 shadow-sm">
+                <p className="text-sm font-semibold text-slate-900">{p.name}</p>
+                <p className="mt-1 text-xs text-teal-700">{p.discount}</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">{p.description}</p>
+                {(p.startsAt || p.endsAt) ? <p className="mt-2 text-xs text-slate-500">{p.startsAt || "-"} - {p.endsAt || "-"}</p> : null}
+              </div>
+            ))}
+          </div>
+        </div>
       </Container>
     </section>
   );

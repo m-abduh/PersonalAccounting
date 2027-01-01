@@ -1,2 +1,7 @@
-import { redirect } from "next/navigation";
-export default function AdminIndex() { redirect("/admin/dashboard"); }
+﻿export const instant = false;
+
+import ClientPage from "./page.client";
+
+export default function Page() {
+  return <ClientPage />;
+}

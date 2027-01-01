@@ -8,7 +8,10 @@ export {
   InsightsSection,
   SecuritySection,
   PricingSection,
+  PromotionsSection,
   FaqSection,
   FinalCtaSection,
   LandingFooter,
 } from "./LandingSections";
+
+export { PublicPricing } from "./PublicPricing";

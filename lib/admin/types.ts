@@ -14,6 +14,7 @@ export type AdminUser = {
 export type AdminPlan = {
   id: string;
   name: string;
+  slug?: string;
   price: number;
   durationDays: number;
   durationLabel: string;
@@ -21,6 +22,12 @@ export type AdminPlan = {
   description: string;
   features: string[];
   recommended?: boolean;
+  popular?: boolean;
+  badge?: string | null;
+  sortOrder?: number;
+  currency?: string;
+  paddleProductId?: string | null;
+  paddlePriceId?: string | null;
 };
 
 export type AdminOrder = {

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PricingCards, type PricingPlan } from "@/components/marketing";
 import { billingApi } from "@/lib/billing/api";
 import { useLocale } from "@/lib/i18n";
@@ -73,8 +73,10 @@ export function PublicPricing() {
 
   async function onSelectPlan(plan: PricingPlan) {
     if (userLoading) return;
+    const planKey = plan.slug || plan.name;
     if (!user) {
-      window.location.href = "/login";
+      const next = `/dashboard?checkoutPlan=${encodeURIComponent(planKey)}`;
+      window.location.href = `/login?next=${encodeURIComponent(next)}`;
       return;
     }
     if (!plan.paddlePriceId || plan.price === "$0") {

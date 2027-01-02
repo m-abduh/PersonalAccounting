@@ -53,6 +53,9 @@ export function AppShell({ active, title, subtitle, children }: AppShellProps) {
       loading={loading}
       requireAuth
       loginHref="/login"
+      setupHref="/setup"
+      requireSetup
+      setupCompleted={!!user?.setupCompleted}
       logoutLabel={locale === "id" ? "Keluar" : "Log out"}
       headerAction={{ href: "/transactions/new", label: m.common.addTransaction }}
       planLabel={planLabel}

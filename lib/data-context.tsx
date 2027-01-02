@@ -29,7 +29,7 @@ export type DashboardData = {
   accountDistribution: { label: string; value: number; color: string; balance: number }[];
 };
 
-export type UserProfile = { id: string; email: string; name: string; avatarUrl?: string | null; role?: 'USER' | 'ADMIN'; workspaceName: string; baseCurrency: string; timezone: string; fiscalYearStart: string; dateFormat: string; numberFormat: string; locale: string; currentPlan?: { name: string; slug: string; status: string; endsAt: string | null; startsAt?: string | null; daysLeft?: number | null; daysUsed?: number | null; totalDays?: number | null } | null; planState?: { trialUsed?: boolean; hasEverPaid?: boolean; currentPlanSlug?: string | null; currentPlanActive?: boolean; activePaidSlug?: string | null; scheduledPaidSlug?: string | null; highestPaidDurationDays?: number; activeOrScheduledPaidSlugs?: string[] } | null };
+export type UserProfile = { id: string; email: string; name: string; avatarUrl?: string | null; role?: 'USER' | 'ADMIN'; workspaceName: string; baseCurrency: string; timezone: string; fiscalYearStart: string; dateFormat: string; numberFormat: string; locale: string; setupCompleted?: boolean; setupFocus?: string | null; currentPlan?: { name: string; slug: string; status: string; endsAt: string | null; startsAt?: string | null; daysLeft?: number | null; daysUsed?: number | null; totalDays?: number | null } | null; planState?: { trialUsed?: boolean; hasEverPaid?: boolean; currentPlanSlug?: string | null; currentPlanActive?: boolean; activePaidSlug?: string | null; scheduledPaidSlug?: string | null; highestPaidDurationDays?: number; activeOrScheduledPaidSlugs?: string[] } | null };
 
 type Ctx = {
   data: DashboardData | null;

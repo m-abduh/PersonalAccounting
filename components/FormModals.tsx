@@ -182,21 +182,21 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
   const categories = (data?.categories ?? []).filter((c) => c.kind === "EXPENSE");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ categoryId: "", period: "MONTHLY", amount: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ categoryId: categories[0]?.id ?? "", period: "MONTHLY", amount: "" }); } }, [open, categories.length]);
+  const [form, setForm] = useState({ categoryId: "", periodValue: "1", periodUnit: "MONTH", amount: "" });
+  useEffect(() => { if (open) { setError(null); setForm({ categoryId: categories[0]?.id ?? "", periodValue: "1", periodUnit: "MONTH", amount: "" }); } }, [open, categories.length]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      await api.post("/budgets", { categoryId: form.categoryId, period: form.period, amount: Number(form.amount || 0), status: "ON_TRACK" });
+      await api.post("/budgets", { categoryId: form.categoryId, periodUnit: form.periodUnit, periodValue: Math.max(1, Number(form.periodValue || 1)), amount: Number(form.amount || 0), status: "ON_TRACK" });
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save budget"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Create budget" description="Set a spending limit for a category.">
+    <Modal open={open} onClose={onClose} title="Create budget" description="Set a spending limit for a category and period (e.g. 7 days, 2 weeks, 3 months).">
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
         <Field label="Category" required>
@@ -205,14 +205,21 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Period" required>
-            <Select value={form.period} onChange={(e) => setForm({ ...form, period: e.target.value })}>
-              <option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Period length" required>
+            <Input type="number" min="1" max="365" step="1" value={form.periodValue} onChange={(e) => setForm({ ...form, periodValue: e.target.value })} required />
+          </Field>
+          <Field label="Period unit" required>
+            <Select value={form.periodUnit} onChange={(e) => setForm({ ...form, periodUnit: e.target.value })}>
+              <option value="DAY">Day(s)</option>
+              <option value="WEEK">Week(s)</option>
+              <option value="MONTH">Month(s)</option>
+              <option value="YEAR">Year(s)</option>
             </Select>
           </Field>
           <Field label="Budget amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" required /></Field>
         </div>
+        <p className="text-xs text-slate-500">Custom period examples: 1 day, 7 days, 15 days, 1 month, 3 months.</p>
         <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Create budget" /></div>
       </form>
     </Modal>

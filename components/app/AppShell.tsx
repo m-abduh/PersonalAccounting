@@ -25,6 +25,9 @@ type AppShellProps = {
   loading?: boolean;
   requireAuth?: boolean;
   loginHref?: string;
+  requireSetup?: boolean;
+  setupCompleted?: boolean;
+  setupHref?: string;
   logoutLabel: string;
   headerAction?: HeaderAction;
   planLabel?: string | null;
@@ -40,7 +43,7 @@ function initials(name?: string | null, email?: string | null) {
   return src.slice(0, 2).toUpperCase();
 }
 
-export function AppShell({ active, title, subtitle, children, brand, items, groups, mainLabel, user, loading, requireAuth, loginHref = "/login", logoutLabel, headerAction, planLabel, planTitle, planModalTitle, planModalSubtitle }: AppShellProps) {
+export function AppShell({ active, title, subtitle, children, brand, items, groups, mainLabel, user, loading, requireAuth, loginHref = "/login", requireSetup, setupCompleted, setupHref = "/setup", logoutLabel, headerAction, planLabel, planTitle, planModalTitle, planModalSubtitle }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [orders, setOrders] = useState<MyOrder[]>([]);
@@ -71,6 +74,13 @@ export function AppShell({ active, title, subtitle, children, brand, items, grou
   }, [requireAuth, loading, user, router, loginHref]);
 
   useEffect(() => {
+    if (requireSetup && !loading && user && !setupCompleted && pathname !== setupHref) {
+      const next = encodeURIComponent(pathname || "/dashboard");
+      router.replace(`${setupHref}?next=${next}`);
+    }
+  }, [requireSetup, loading, user, setupCompleted, pathname, router, setupHref]);
+
+  useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKeyDown);
@@ -82,6 +92,9 @@ export function AppShell({ active, title, subtitle, children, brand, items, grou
   async function logout() {
     try { await api.post("/auth/logout"); } finally { close(); router.push(loginHref); router.refresh(); }
   }
+
+  if (requireAuth && !loading && !user) return null;
+  if (requireSetup && !loading && user && !setupCompleted && pathname !== setupHref) return null;
 
   return (
     <div className="h-screen overflow-hidden bg-[#F7F8FA] text-slate-900">

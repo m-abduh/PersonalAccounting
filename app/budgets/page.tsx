@@ -11,11 +11,24 @@ import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabl
 import { BudgetFormModal } from "@/components/FormModals";
 import { useLocale, format } from "@/lib/i18n";
 
+function periodLabel(unit?: string, value?: number, fallback?: string) {
+  const v = Math.max(1, Number(value || 1));
+  const u = (unit || "MONTH").toUpperCase();
+  const name = u === "DAY" ? (v > 1 ? "days" : "day") : u === "WEEK" ? (v > 1 ? "weeks" : "week") : u === "YEAR" ? (v > 1 ? "years" : "year") : (v > 1 ? "months" : "month");
+  if (!unit && fallback) return fallback;
+  return `${v} ${name}`;
+}
+
 export default function BudgetsPage() {
   const { m } = useLocale();
   const [open, setOpen] = useState(false);
-  const { budgets, spentByCategory } = useFinance();
-  const rows = budgets.map((b) => ({ ...b, spent: spentByCategory(b.category), pct: b.budget > 0 ? Math.round((spentByCategory(b.category) / b.budget) * 100) : 0 }));
+  const { budgets } = useFinance();
+  const rows = budgets.map((b: any) => {
+    const budget = Number(b.budget ?? b.amount ?? 0);
+    const spent = Number(b.spent ?? 0);
+    const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+    return { ...b, budget, spent, pct, periodLabel: periodLabel(b.periodUnit, b.periodValue, b.period) };
+  });
   const totalBudget = rows.reduce((s, b) => s + b.budget, 0);
   const totalSpent = rows.reduce((s, b) => s + b.spent, 0);
   const remaining = totalBudget - totalSpent;
@@ -26,7 +39,7 @@ export default function BudgetsPage() {
   return (
     <AppShell active="/budgets" title={m.budgets.title} subtitle={m.budgets.subtitle}>
       <AIAdvisor context="budgets"
-        summary={`${riskiest.category} is the tightest category (${riskiest.pct}% used). ${overCount} categories are near/over limit — reallocate remaining budget before month end.`}
+        summary={`${riskiest.category} is the tightest category (${riskiest.pct}% used). ${overCount} categories are near/over limit — reallocate remaining budget before period end.`}
         insights={[
           { label: "Tightest", value: `${riskiest.category} ${riskiest.pct}%`, tone: riskiest.pct >= 100 ? "warn" : "neutral" },
           { label: "Remaining", value: formatCurrency(remaining), tone: remaining > 0 ? "good" : "warn" },
@@ -35,7 +48,7 @@ export default function BudgetsPage() {
       />
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={m.budgets.totalBudget} value={formatCurrency(totalBudget)} note="December 2026" tone="neutral" icon={IconTargetArrow} />
+        <StatCard label={m.budgets.totalBudget} value={formatCurrency(totalBudget)} note={m.budgets.activeBudgetCategories} tone="neutral" icon={IconTargetArrow} />
         <StatCard label={m.budgets.totalSpent} value={formatCurrency(totalSpent)} note={`${pct}%`} tone="negative" icon={IconReceipt2} />
         <StatCard label={m.budgets.remaining} value={formatCurrency(remaining)} note={m.budgets.availableToSpend} tone="positive" valueTone="positive" icon={IconPigMoney} />
         <StatCard label={m.budgets.categories} value={String(budgets.length)} note={m.budgets.activeBudgetCategories} tone="neutral" icon={IconCategory} />
@@ -56,17 +69,20 @@ export default function BudgetsPage() {
                 </tr>
               </TableHead>
               <TableBody>
-                {budgets.map((b) => {
-                  const usedPct = Math.round((spentByCategory(b.category) / b.budget) * 100);
-                  const rem = b.budget - spentByCategory(b.category);
+                {rows.length === 0 ? (
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">No budgets yet. Create one to track spending by period.</td></tr>
+                ) : rows.map((b) => {
+                  const usedPct = b.pct;
+                  const rem = b.budget - b.spent;
                   const tone = progressTone(usedPct);
-                  const badge = b.status === "At limit" ? "danger" : b.status === "Near limit" ? "warning" : "success";
+                  const badge = usedPct >= 100 ? "danger" : usedPct >= 85 ? "warning" : "success";
+                  const status = usedPct >= 100 ? "Over limit" : usedPct >= 85 ? "Near limit" : "On track";
                   return (
-                    <tr key={b.category} className="hover:bg-slate-50/70">
+                    <tr key={b.id || b.category} className="hover:bg-slate-50/70">
                       <Td className="font-medium text-slate-900">{b.category}</Td>
-                      <Td className="text-slate-600">{b.period}</Td>
+                      <Td className="text-slate-600">{b.periodLabel}</Td>
                       <Td align="right" className="text-slate-700">{formatCurrency(b.budget)}</Td>
-                      <Td align="right" className="font-medium text-slate-900">{formatCurrency(spentByCategory(b.category))}</Td>
+                      <Td align="right" className="font-medium text-slate-900">{formatCurrency(b.spent)}</Td>
                       <Td align="right" className="text-slate-700">{formatCurrency(rem)}</Td>
                       <Td>
                         <div className="flex items-center gap-3">
@@ -74,7 +90,7 @@ export default function BudgetsPage() {
                           <span className="text-xs text-slate-500 md:text-sm">{usedPct}%</span>
                         </div>
                       </Td>
-                      <Td><Badge tone={badge}>{b.status}</Badge></Td>
+                      <Td><Badge tone={badge}>{status}</Badge></Td>
                     </tr>
                   );
                 })}

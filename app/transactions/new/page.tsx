@@ -29,6 +29,7 @@ export default function NewTransactionPage() {
   const { locale } = useLocale();
   const accounts = data?.accounts ?? [];
   const chartAccounts = data?.chartAccounts ?? [];
+  const budgets = data?.budgets ?? [];
   const currency = (user?.baseCurrency || "IDR").toUpperCase();
   const currencySymbol = getCurrencySymbol(currency);
   const [type, setType] = useState<TxType | "">("");
@@ -41,6 +42,7 @@ export default function NewTransactionPage() {
     accountId: "",
     toAccountId: "",
     chartAccountId: "",
+    budgetId: "",
     description: "",
     note: "",
   });
@@ -71,6 +73,7 @@ export default function NewTransactionPage() {
   }, []);
 
   const filteredCoa = useMemo(() => chartAccounts.filter((c) => c.isActive && (type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")), [chartAccounts, type]);
+  const expenseBudgets = useMemo(() => (budgets as any[]).filter((b: any) => b.chartAccountId || b.categoryId), [budgets]);
   const isTransfer = type === "TRANSFER";
   const [canUseVoice, setCanUseVoice] = useState<boolean | null>(null);
 
@@ -85,6 +88,7 @@ export default function NewTransactionPage() {
       accountId: accounts[0]?.id || "",
       toAccountId: "",
       chartAccountId: "",
+      budgetId: "",
       description: "",
       note: "",
     });
@@ -106,7 +110,11 @@ export default function NewTransactionPage() {
         next.chartAccountId = "";
       } else {
         const coaId = parsed.chartAccountId || parsed.categoryId;
-        if (coaId && coaIds.has(coaId)) next.chartAccountId = coaId;
+        if (coaId && coaIds.has(coaId)) {
+          next.chartAccountId = coaId;
+          const b = (budgets as any[]).find((x: any) => (x.chartAccountId || x.categoryId) === coaId);
+          next.budgetId = b?.id || "";
+        }
         next.toAccountId = "";
       }
       if (typeof parsed.description === "string" && parsed.description.trim()) next.description = parsed.description.trim().slice(0, 120);
@@ -253,7 +261,7 @@ export default function NewTransactionPage() {
                   const activeClass = t === "EXPENSE" ? "border-rose-200 bg-rose-50 text-rose-700 ring-rose-100" : t === "INCOME" ? "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100" : "border-slate-300 bg-slate-100 text-slate-800 ring-slate-200";
                   const label = locale === "id" ? (t === "EXPENSE" ? "Pengeluaran" : t === "INCOME" ? "Pemasukan" : "Transfer") : t.toLowerCase();
                   return (
-                    <button key={t} type="button" onClick={() => { setType(t); setForm((p) => ({ ...p, chartAccountId: "", toAccountId: "" })); setVoiceError(null); }} className={`rounded-xl border px-4 py-3 text-xs font-medium capitalize transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                    <button key={t} type="button" onClick={() => { setType(t); setForm((p) => ({ ...p, chartAccountId: "", toAccountId: "", budgetId: "" })); setVoiceError(null); }} className={`rounded-xl border px-4 py-3 text-xs font-medium capitalize transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                       {label}
                     </button>
                   );
@@ -305,9 +313,21 @@ export default function NewTransactionPage() {
                     {accounts.filter((a) => a.id !== form.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </Select>
                 </Field>
+              ) : type === "EXPENSE" ? (
+                <Field label={locale === "id" ? "Budget" : "Budget"}>
+                  <Select value={form.budgetId} onChange={(e) => {
+                    const id = e.target.value;
+                    const b: any = (budgets as any[]).find((x: any) => x.id === id);
+                    setForm({ ...form, budgetId: id, chartAccountId: b?.chartAccountId || b?.categoryId || "" });
+                  }} disabled={!type}>
+                    <option value="">{locale === "id" ? "Pilih budget" : "Select budget"}</option>
+                    {expenseBudgets.map((b: any) => <option key={b.id} value={b.id}>{b.name || b.chartAccount || b.category}{b.chartAccount || b.category ? ` (${b.chartAccount || b.category})` : ""}</option>)}
+                  </Select>
+                  {expenseBudgets.length === 0 ? <p className="mt-1 text-xs text-slate-500">{locale === "id" ? "Belum ada budget. Buat dulu di menu Budgets." : "No budgets yet. Create one in Budgets."}</p> : null}
+                </Field>
               ) : (
-                <Field label={locale === "id" ? "COA (Kategori)" : "COA (Category)"}>
-                  <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })} disabled={!type}>
+                <Field label={locale === "id" ? "COA (Pemasukan)" : "COA (Income)"}>
+                  <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value, budgetId: "" })} disabled={!type}>
                     <option value="">{locale === "id" ? "Pilih akun COA" : "Select COA account"}</option>
                     {filteredCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
                   </Select>

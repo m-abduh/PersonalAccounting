@@ -60,7 +60,7 @@ export default function AccountsPage() {
         <Card className="min-w-0 xl:col-span-2">
           <CardHeader
             title={m.accounts.accountList}
-            subtitle={m.accounts.allAccountsWorkspace}
+            subtitle="Sumber: COA (ASSET payment account). Tambah akun lewat COA, lalu aktifkan sebagai payment account."
             action={<Button variant="primary" className="w-full sm:w-auto" onClick={() => { setEditing(null); setOpen(true); }}>{m.accounts.addAccount}</Button>}
           />
           <TableWrap>

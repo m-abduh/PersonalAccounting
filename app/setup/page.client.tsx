@@ -11,12 +11,11 @@ import { BrandLockup } from "@/components/ui/Brand";
 type CoaType = "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE";
 type TxKind = "INCOME" | "EXPENSE" | "TRANSFER";
 type NormalBalance = "DEBIT" | "CREDIT";
-type AccountType = "BANK" | "CASH" | "E_WALLET" | "OTHER";
 type LiabilityType = "LOAN" | "REVOLVING" | "OTHER";
 
 type CoaItem = { id: string; code: string; name: string; type: CoaType; normalBalance: NormalBalance; selected: boolean };
 type BudgetItem = { id: string; name: string; chartAccountCode: string; chartAccountName: string; selected: boolean; amount: string; periodValue: string; periodUnit: 'DAY'|'WEEK'|'MONTH'|'YEAR' };
-type AccountItem = { id: string; name: string; type: AccountType; openingBalance: string; selected: boolean };
+type AccountItem = { id: string; name: string; openingBalance: string; selected: boolean };
 type AssetItem = { id: string; name: string; category: string; currentValue: string; selected: boolean };
 type LiabilityItem = { id: string; name: string; type: LiabilityType; outstanding: string; dueDate: string; selected: boolean };
 
@@ -102,7 +101,7 @@ const FOCUS_PRESETS = {
 type FocusKey = keyof typeof FOCUS_PRESETS;
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function mkCoa(rows: readonly any[]): CoaItem[] { return rows.map((r) => ({ id: uid(), ...r, selected: true })); }
-function mkAcct(rows: readonly any[]): AccountItem[] { return rows.map((r) => ({ id: uid(), ...r, openingBalance: "", selected: true })); }
+function mkAcct(rows: readonly any[]): AccountItem[] { return rows.map((r) => ({ id: uid(), name: r.name, openingBalance: "", selected: true })); }
 function mkAsset(rows: readonly any[]): AssetItem[] { return rows.map((r) => ({ id: uid(), ...r, currentValue: "", selected: true })); }
 
 export default function SetupPageClient() {
@@ -187,7 +186,7 @@ export default function SetupPageClient() {
       focus,
       chartAccounts: coa.filter((r) => r.selected && r.code.trim() && r.name.trim()).map((r) => ({ code: r.code.trim(), name: r.name.trim(), type: r.type, normalBalance: r.normalBalance })),
       budgets,
-      accounts: accounts.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), type: r.type, currency: baseCurrency.trim() || "IDR", openingBalance: Number(r.openingBalance || 0) })),
+      accounts: accounts.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), currency: baseCurrency.trim() || "IDR", openingBalance: Number(r.openingBalance || 0) })),
       assets: assets.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), category: r.category.trim() || "General", currentValue: Number(r.currentValue || 0) })),
       liabilities: hasLiability ? liabilities.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), type: r.type, outstanding: Number(r.outstanding || 0), dueDate: r.dueDate || undefined })) : [],
     };
@@ -314,14 +313,13 @@ export default function SetupPageClient() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-base font-semibold text-slate-900">{t("5. Payment accounts (Cash/Bank)", "5. Akun pembayaran (Kas/Bank)")}</h2><p className="mt-1 text-sm text-slate-500">{t("These become COA ASSET accounts used for transactions (single source of truth, no separate account master).", "Ini akan menjadi akun COA ASSET yang dipakai transaksi (satu sumber data, tanpa master akun terpisah).")}</p></div>
-            <button type="button" onClick={() => setAccounts([...accounts, { id: uid(), name: "", type: "BANK", openingBalance: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add payment account", "Tambah akun pembayaran")}</button>
+            <button type="button" onClick={() => setAccounts([...accounts, { id: uid(), name: "", openingBalance: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add payment account", "Tambah akun pembayaran")}</button>
           </div>
           <div className="mt-4 space-y-3">
             {accounts.map((row) => (
-              <div key={row.id} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[auto_1fr_160px_180px_auto] sm:items-center">
+              <div key={row.id} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[auto_1fr_180px_auto] sm:items-center">
                 <input type="checkbox" checked={row.selected} onChange={() => toggleRow(accounts, row.id, setAccounts)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
                 <input value={row.name} onChange={(e) => updRow(accounts, row.id, { name: e.target.value }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" placeholder={t("Account name (e.g. BCA, Cash)", "Nama akun (mis. BCA, Cash)")} />
-                <select value={row.type} onChange={(e) => updRow(accounts, row.id, { type: e.target.value as any }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"><option value="BANK">Bank</option><option value="CASH">Cash</option><option value="E_WALLET">E-Wallet</option><option value="OTHER">Other</option></select>
                 <input value={row.openingBalance} onChange={(e) => updRow(accounts, row.id, { openingBalance: e.target.value }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" placeholder={t("Opening balance", "Saldo awal")} inputMode="numeric" />
                 <button type="button" onClick={() => rmRow(accounts, row.id, setAccounts)} className="justify-self-start rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"><IconTrash size={15} /></button>
               </div>

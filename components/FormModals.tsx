@@ -35,51 +35,71 @@ export function ConfirmDeleteModal({ open, onClose, onConfirm, title, descriptio
 }
 
 export function AccountFormModal({ open, onClose, onSaved, account }: BaseProps & { account?: AccountRow | null }) {
-  const { refresh } = useAppData();
+  const { refresh, data } = useAppData();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!account?.id;
-  const [form, setForm] = useState({ name: "", type: "BANK", currency: "IDR", openingBalance: "0" });
+  const coaAssets = (data?.chartAccounts ?? []).filter((c) => c.type === "ASSET" && c.isActive);
+  const available = coaAssets.filter((c) => !c.isPaymentAccount || c.id === account?.id);
+  const [form, setForm] = useState({ chartAccountId: "", currency: "IDR", openingBalance: "0" });
+
   useEffect(() => {
     if (open) {
       setError(null);
+      const current = coaAssets.find((c) => c.id === account?.id);
       setForm({
-        name: account?.name ?? "",
-        type: account?.type ?? "BANK",
-        currency: account?.currency ?? "IDR",
-        openingBalance: String(account?.openingBalance ?? 0),
+        chartAccountId: account?.id ?? available[0]?.id ?? "",
+        currency: account?.currency ?? current?.currency ?? "IDR",
+        openingBalance: String(account?.openingBalance ?? current?.openingBalance ?? 0),
       });
     }
-  }, [open, account]);
+  }, [open, account, data?.chartAccounts]);
+
+  const selected = coaAssets.find((c) => c.id === form.chartAccountId) || null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      const payload = { name: form.name, type: form.type, currency: form.currency, openingBalance: Number(form.openingBalance || 0), status: "ACTIVE" };
-      if (isEdit && account) await api.patch(`/accounts/${account.id}`, payload);
-      else await api.post("/accounts", payload);
+      if (isEdit && account) {
+        await api.patch(`/accounts/${account.id}`, { currency: form.currency, openingBalance: Number(form.openingBalance || 0), status: "ACTIVE" });
+      } else {
+        if (!form.chartAccountId) throw new Error("Pilih akun COA dulu.");
+        const picked = coaAssets.find((c) => c.id === form.chartAccountId);
+        await api.patch(`/coa/${form.chartAccountId}`, { isPaymentAccount: true, accountKind: picked?.accountKind || "OTHER", currency: form.currency, openingBalance: Number(form.openingBalance || 0), isActive: true });
+      }
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save account"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? "Edit account" : "Add account"} description={isEdit ? "Update this cash/bank account." : "Add a real cash, bank, or e-wallet account (used for balances and transactions)."} footer={null}>
+    <Modal open={open} onClose={onClose} title={isEdit ? "Edit payment account" : "Add payment account"} description={isEdit ? "Update akun pembayaran (sumber: COA)." : "Pilih akun dari COA (ASSET) untuk dijadikan payment account."} footer={null}>
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
-        <Field label="Account name" required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. BCA / Cash / GoPay" required /></Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Account type" required>
-            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-              <option value="BANK">Bank</option><option value="CASH">Cash</option><option value="E_WALLET">E-Wallet</option><option value="OTHER">Other</option>
+        <Field label="Akun COA (ASSET)" required>
+          {isEdit ? (
+            <Input value={account?.name ?? selected?.name ?? "-"} disabled />
+          ) : (
+            <Select value={form.chartAccountId} onChange={(e) => {
+              const id = e.target.value;
+              const c = coaAssets.find((x) => x.id === id);
+              setForm((f) => ({ ...f, chartAccountId: id, currency: c?.currency || f.currency || "IDR", openingBalance: String(c?.openingBalance ?? f.openingBalance ?? 0) }));
+            }} required>
+              <option value="">Pilih akun COA...</option>
+              {available.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}{c.isPaymentAccount ? " (aktif)" : ""}</option>)}
             </Select>
-          </Field>
-          <Field label="Currency" required><Input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} placeholder="IDR" required /></Field>
+          )}
+        </Field>
+        {!isEdit && available.length === 0 ? (
+          <p className="text-xs text-amber-700">Belum ada COA ASSET yang bisa dipilih. Tambah dulu di menu Chart of Accounts (type ASSET).</p>
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Currency" required><Input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} placeholder="IDR" required /></Field>
+          <Field label="Opening balance" required><Input type="number" min="0" step="any" value={form.openingBalance} onChange={(e) => setForm({ ...form, openingBalance: e.target.value })} /></Field>
         </div>
-        <Field label="Opening balance (IDR)" required><Input type="number" min="0" step="any" value={form.openingBalance} onChange={(e) => setForm({ ...form, openingBalance: e.target.value })} /></Field>
-        <p className="text-xs text-slate-500">This creates a balance account. For Chart of Accounts entries (code/type/normal balance), use “Add COA account”.</p>
-        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel={isEdit ? "Save changes" : "Add account"} /></div>
+        <p className="text-xs text-slate-500">Sumber data: COA. Pilih akun COA ASSET, lalu aktifkan sebagai payment account.</p>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel={isEdit ? "Save changes" : "Add account"} submitDisabled={!isEdit && !form.chartAccountId} /></div>
       </form>
     </Modal>
   );
@@ -529,28 +549,34 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
   const { refresh, data } = useAppData();
   const accounts = data?.accounts ?? [];
   const chartAccounts = data?.chartAccounts ?? [];
+  const budgets = data?.budgets ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!transaction?.id;
-  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", toAccountId: "", chartAccountId: "", description: "", note: "" });
+  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", toAccountId: "", chartAccountId: "", budgetId: "", description: "", note: "" });
   useEffect(() => {
     if (open) {
       setError(null);
+      const txChartId = transaction?.chartAccountId ?? transaction?.categoryId ?? "";
+      const matchedBudget = budgets.find((b: any) => (b.chartAccountId || b.categoryId) === txChartId);
       setForm({
         type: transaction?.type ?? "EXPENSE",
         amount: String(Math.abs(Number(transaction?.amount ?? 0)) || ""),
         date: transaction?.date ? String(transaction.date).slice(0,10) : new Date().toISOString().slice(0,10),
         accountId: transaction?.accountId ?? accounts[0]?.id ?? "",
         toAccountId: transaction?.toAccountId ?? "",
-        chartAccountId: transaction?.chartAccountId ?? transaction?.categoryId ?? "",
+        chartAccountId: txChartId,
+        budgetId: matchedBudget?.id ?? "",
         description: transaction?.description ?? "",
         note: transaction?.note ?? "",
       });
     }
-  }, [open, accounts.length, transaction]);
+  }, [open, accounts.length, transaction, budgets.length]);
 
   const filteredCoa = useMemo(() => chartAccounts.filter((c) => c.isActive && (form.type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")), [chartAccounts, form.type]);
+  const expenseBudgets = useMemo(() => budgets.filter((b: any) => b.chartAccountId || b.categoryId), [budgets]);
   const isTransfer = form.type === "TRANSFER";
+  const useBudget = form.type === "EXPENSE";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -585,7 +611,7 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
               const active = form.type === t;
               const activeClass = t === "EXPENSE" ? "border-rose-200 bg-rose-50 text-rose-700 ring-rose-100" : t === "INCOME" ? "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100" : "border-slate-300 bg-slate-100 text-slate-800 ring-slate-200";
               return (
-                <button key={t} type="button" onClick={() => setForm({ ...form, type: t, chartAccountId: "" })} className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                <button key={t} type="button" onClick={() => setForm({ ...form, type: t, chartAccountId: "", budgetId: "" })} className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                   {t === "EXPENSE" ? "Expense" : t === "INCOME" ? "Income" : "Transfer"}
                 </button>
               );
@@ -610,9 +636,21 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
                 {accounts.filter((a) => a.id !== form.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
             </Field>
+          ) : useBudget ? (
+            <Field label="Budget">
+              <Select value={form.budgetId} onChange={(e) => {
+                const id = e.target.value;
+                const b: any = budgets.find((x: any) => x.id === id);
+                setForm({ ...form, budgetId: id, chartAccountId: b?.chartAccountId || b?.categoryId || "" });
+              }}>
+                <option value="">Select budget</option>
+                {expenseBudgets.map((b: any) => <option key={b.id} value={b.id}>{b.name || b.chartAccount || b.category}{b.chartAccount || b.category ? ` (${b.chartAccount || b.category})` : ""}</option>)}
+              </Select>
+              {expenseBudgets.length === 0 ? <p className="mt-1 text-xs text-slate-500">Belum ada budget. Buat budget dulu di menu Budgets.</p> : null}
+            </Field>
           ) : (
-            <Field label="COA (category)">
-              <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })}>
+            <Field label="COA (income)">
+              <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value, budgetId: "" })}>
                 <option value="">Select COA account</option>
                 {filteredCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
               </Select>

@@ -5,7 +5,7 @@ import { ApiError, api } from "./api";
 
 export type AccountRow = { id: string; name: string; type: string; currency: string; openingBalance: number; status: string; balance: number };
 export type TransactionRow = { id: string; ref: string | null; date: string; description: string; note?: string | null; category: string; categoryId?: string | null; account: string; accountId: string; toAccountId?: string | null; toAccount?: string | null; type: "INCOME" | "EXPENSE" | "TRANSFER"; amount: number; status: string };
-export type BudgetRow = { id: string; category: string; categoryId: string; period: string; amount: number; budget: number; spent: number; status: string };
+export type BudgetRow = { id: string; name?: string; category: string; categoryId: string; period: string; periodUnit?: string; periodValue?: number; amount: number; budget: number; spent: number; status: string };
 export type AssetRow = { id: string; name: string; category: string; value: number; currentValue: number; note?: string | null; status: string };
 export type LiabilityRow = { id: string; name: string; type: string; outstanding: number; balance: number; dueDate: string | null; status: string };
 export type CategoryRow = { id: string; name: string; kind: "INCOME" | "EXPENSE" | "TRANSFER" };

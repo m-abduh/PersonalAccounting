@@ -30,7 +30,14 @@ export default function BudgetsPage() {
     return { ...b, budget, spent, pct, periodLabel: periodLabel(b.periodUnit, b.periodValue, b.period) };
   });
   const totalBudget = rows.reduce((s, b) => s + b.budget, 0);
-  const totalSpent = rows.reduce((s, b) => s + b.spent, 0);
+  // spent is calculated per category+period; dedupe to avoid double-count when multiple budget names share a category
+  const spentSeen = new Set<string>();
+  const totalSpent = rows.reduce((s, b) => {
+    const k = `${b.categoryId || b.category}|${b.periodUnit || ''}|${b.periodValue || ''}|${b.periodLabel}`;
+    if (spentSeen.has(k)) return s;
+    spentSeen.add(k);
+    return s + b.spent;
+  }, 0);
   const remaining = totalBudget - totalSpent;
   const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
   const riskiest = [...rows].sort((a, b) => b.pct - a.pct)[0] || { category: "-", pct: 0 };
@@ -65,12 +72,12 @@ export default function BudgetsPage() {
             <Table minWidth="min-w-[760px]">
               <TableHead>
                 <tr>
-                  <Th>{m.common.category}</Th><Th>{m.common.period}</Th><Th align="right">{m.budgets.budget}</Th><Th align="right">{m.budgets.spent}</Th><Th align="right">{m.budgets.remaining}</Th><Th>{m.budgets.progress}</Th><Th>{m.common.status}</Th>
+                  <Th>Budget</Th><Th>{m.common.category}</Th><Th>{m.common.period}</Th><Th align="right">{m.budgets.budget}</Th><Th align="right">{m.budgets.spent}</Th><Th align="right">{m.budgets.remaining}</Th><Th>{m.budgets.progress}</Th><Th>{m.common.status}</Th>
                 </tr>
               </TableHead>
               <TableBody>
                 {rows.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">No budgets yet. Create one to track spending by period.</td></tr>
+                  <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">No budgets yet. Create one to track spending by period.</td></tr>
                 ) : rows.map((b) => {
                   const usedPct = b.pct;
                   const rem = b.budget - b.spent;
@@ -79,7 +86,8 @@ export default function BudgetsPage() {
                   const status = usedPct >= 100 ? "Over limit" : usedPct >= 85 ? "Near limit" : "On track";
                   return (
                     <tr key={b.id || b.category} className="hover:bg-slate-50/70">
-                      <Td className="font-medium text-slate-900">{b.category}</Td>
+                      <Td className="font-medium text-slate-900">{b.name || b.category}</Td>
+                      <Td className="text-slate-600">{b.category}</Td>
                       <Td className="text-slate-600">{b.periodLabel}</Td>
                       <Td align="right" className="text-slate-700">{formatCurrency(b.budget)}</Td>
                       <Td align="right" className="font-medium text-slate-900">{formatCurrency(b.spent)}</Td>

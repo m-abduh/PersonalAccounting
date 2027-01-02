@@ -182,28 +182,34 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
   const categories = (data?.categories ?? []).filter((c) => c.kind === "EXPENSE");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ categoryId: "", periodValue: "1", periodUnit: "MONTH", amount: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ categoryId: categories[0]?.id ?? "", periodValue: "1", periodUnit: "MONTH", amount: "" }); } }, [open, categories.length]);
+  const [form, setForm] = useState({ name: "", categoryName: "", periodValue: "1", periodUnit: "MONTH", amount: "" });
+  useEffect(() => { if (open) { setError(null); setForm({ name: "", categoryName: categories[0]?.name ?? "", periodValue: "1", periodUnit: "MONTH", amount: "" }); } }, [open, categories.length]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      await api.post("/budgets", { categoryId: form.categoryId, periodUnit: form.periodUnit, periodValue: Math.max(1, Number(form.periodValue || 1)), amount: Number(form.amount || 0), status: "ON_TRACK" });
+      const categoryName = form.categoryName.trim();
+      if (!categoryName) throw new Error("Category is required");
+      const name = form.name.trim() || categoryName;
+      await api.post("/budgets", { name, categoryName, periodUnit: form.periodUnit, periodValue: Math.max(1, Number(form.periodValue || 1)), amount: Number(form.amount || 0), status: "ON_TRACK" });
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save budget"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Create budget" description="Set a spending limit for a category and period (e.g. 7 days, 2 weeks, 3 months).">
+    <Modal open={open} onClose={onClose} title="Create budget" description="Set a budget name, pick a category to group spending, and choose a custom period.">
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
-        <Field label="Category" required>
-          <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
-            <option value="">Select category</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
+        <Field label="Budget name" required>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Uang makan mingguan, Ngopi, Belanja rumah" required />
+        </Field>
+        <Field label="Category (grouping)" required>
+          <Input value={form.categoryName} onChange={(e) => setForm({ ...form, categoryName: e.target.value })} placeholder="e.g. Food, Transport, Lifestyle" required list="budget-category-suggestions" />
+          <datalist id="budget-category-suggestions">
+            {categories.map((c) => <option key={c.id} value={c.name} />)}
+          </datalist>
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Period length" required>
@@ -219,7 +225,7 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
           </Field>
           <Field label="Budget amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" required /></Field>
         </div>
-        <p className="text-xs text-slate-500">Custom period examples: 1 day, 7 days, 15 days, 1 month, 3 months.</p>
+        <p className="text-xs text-slate-500">Category is used to group/calculate spending from transactions. Budget name is free (label). Example: name “Uang makan mingguan”, category “Food”, 7 days.</p>
         <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Create budget" /></div>
       </form>
     </Modal>

@@ -16,7 +16,7 @@ type LiabilityType = "LOAN" | "REVOLVING" | "OTHER";
 
 type CoaItem = { id: string; code: string; name: string; type: CoaType; normalBalance: NormalBalance; selected: boolean };
 type CategoryItem = { id: string; name: string; kind: TxKind; selected: boolean };
-type BudgetItem = { id: string; categoryName: string; selected: boolean; amount: string; periodValue: string; periodUnit: 'DAY'|'WEEK'|'MONTH'|'YEAR' };
+type BudgetItem = { id: string; name: string; categoryName: string; selected: boolean; amount: string; periodValue: string; periodUnit: 'DAY'|'WEEK'|'MONTH'|'YEAR' };
 type AccountItem = { id: string; name: string; type: AccountType; openingBalance: string; selected: boolean };
 type AssetItem = { id: string; name: string; category: string; currentValue: string; selected: boolean };
 type LiabilityItem = { id: string; name: string; type: LiabilityType; outstanding: string; dueDate: string; selected: boolean };
@@ -131,7 +131,7 @@ export default function SetupPageClient() {
   const [assets, setAssets] = useState<AssetItem[]>(mkAsset(FOCUS_PRESETS.personal.assets));
   const [hasLiability, setHasLiability] = useState(false);
   const [liabilities, setLiabilities] = useState<LiabilityItem[]>([{ id: uid(), name: "", type: "OTHER", outstanding: "", dueDate: "", selected: true }]);
-  const [budgetRows, setBudgetRows] = useState<BudgetItem[]>(FOCUS_PRESETS.personal.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const })));
+  const [budgetRows, setBudgetRows] = useState<BudgetItem[]>(FOCUS_PRESETS.personal.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -157,7 +157,7 @@ export default function SetupPageClient() {
     setCategories(mkCat(p.categories));
     setAccounts(mkAcct(p.accounts));
     setAssets(mkAsset(p.assets));
-    const expense = p.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const }));
+    const expense = p.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const }));
     setBudgetRows(expense);
   }
 
@@ -169,7 +169,7 @@ export default function SetupPageClient() {
       for (const c of expenseCategories) {
         const k = c.name.trim().toLowerCase();
         const ex = byName.get(k);
-        next.push({ id: ex?.id || uid(), categoryName: c.name.trim(), selected: ex ? !!ex.selected : true, amount: ex?.amount || "", periodValue: ex?.periodValue || "1", periodUnit: (ex?.periodUnit || "MONTH") as any });
+        next.push({ id: ex?.id || uid(), name: ex?.name || c.name.trim(), categoryName: c.name.trim(), selected: ex ? !!ex.selected : true, amount: ex?.amount || "", periodValue: ex?.periodValue || "1", periodUnit: (ex?.periodUnit || "MONTH") as any });
       }
       // keep custom rows user added that don't match an expense category name (or empty rows)
       for (const r of prev) {
@@ -191,7 +191,7 @@ export default function SetupPageClient() {
     if (busy) return;
     setError(null);
     if (!name.trim()) { setError(t("Name is required.", "Nama wajib diisi.")); return; }
-    const budgets = budgetRows.filter((b) => b.selected && Number(b.amount || 0) > 0 && b.categoryName.trim()).map((b) => ({ categoryName: b.categoryName.trim(), amount: Number(b.amount || 0), periodUnit: b.periodUnit || 'MONTH', periodValue: Math.max(1, Number(b.periodValue || 1)) }));
+    const budgets = budgetRows.filter((b) => b.selected && Number(b.amount || 0) > 0 && b.categoryName.trim()).map((b) => ({ name: (b.name || b.categoryName).trim(), categoryName: b.categoryName.trim(), amount: Number(b.amount || 0), periodUnit: b.periodUnit || 'MONTH', periodValue: Math.max(1, Number(b.periodValue || 1)) }));
     const payload = {
       profile: { name: name.trim(), workspaceName: workspaceName.trim() || "Personal", baseCurrency: baseCurrency.trim() || "IDR", locale: profileLocale, timezone: timezone.trim() || "Asia/Jakarta" },
       focus,
@@ -316,18 +316,16 @@ export default function SetupPageClient() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Budget seeding", "5. Seeding budget")}</h2><p className="mt-1 text-sm text-slate-500">{t("Add budgets for any expense category and choose a custom period (days/weeks/months/years).", "Tambah budget untuk kategori expense dan pilih periode custom (hari/minggu/bulan/tahun).")}</p></div>
-            <button type="button" onClick={() => setBudgetRows((prev) => [...prev, { id: uid(), categoryName: expenseCategories[0]?.name || categories.find((c)=>c.kind==='EXPENSE')?.name || "", selected: true, amount: "", periodValue: "1", periodUnit: "MONTH" }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add budget", "Tambah budget")}</button>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Budget seeding", "5. Seeding budget")}</h2><p className="mt-1 text-sm text-slate-500">{t("Create budget names freely, then pick a category to group/calculate spending. Custom period supported.", "Buat nama budget bebas, lalu pilih kategori untuk mengelompokkan/menghitung pengeluaran. Periode custom didukung.")}</p></div>
+            <button type="button" onClick={() => setBudgetRows((prev) => [...prev, { id: uid(), name: "", categoryName: expenseCategories[0]?.name || categories.find((c)=>c.kind==='EXPENSE')?.name || "", selected: true, amount: "", periodValue: "1", periodUnit: "MONTH" }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add budget", "Tambah budget")}</button>
           </div>
           <div className="mt-4 space-y-3">
+            <datalist id="setup-budget-categories">{categories.filter((c)=>c.kind==='EXPENSE' && c.name.trim()).map((c)=><option key={c.id} value={c.name} />)}</datalist>
             {budgetRows.length === 0 ? <p className="text-sm text-slate-500">{t("No budget rows yet.", "Belum ada baris budget.")}</p> : budgetRows.map((b) => (
-              <div key={b.id} className={`grid gap-2 rounded-xl border p-3 md:grid-cols-[auto_minmax(0,1.2fr)_110px_140px_minmax(0,1fr)_auto] md:items-center ${b.selected ? "border-teal-200 bg-teal-50/40" : "border-slate-200 bg-white"}`}>
+              <div key={b.id} className={`grid gap-2 rounded-xl border p-3 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_110px_140px_minmax(0,1fr)_auto] lg:items-center ${b.selected ? "border-teal-200 bg-teal-50/40" : "border-slate-200 bg-white"}`}>
                 <input type="checkbox" checked={!!b.selected} onChange={(e) => updRow(budgetRows, b.id, { selected: e.target.checked }, setBudgetRows)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
-                <select value={b.categoryName} onChange={(e) => updRow(budgetRows, b.id, { categoryName: e.target.value, selected: true }, setBudgetRows)} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm">
-                  <option value="">{t("Select category", "Pilih kategori")}</option>
-                  {categories.filter((c) => c.kind === "EXPENSE" && c.name.trim()).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-                  {b.categoryName && !categories.some((c)=>c.kind==='EXPENSE' && c.name===b.categoryName) ? <option value={b.categoryName}>{b.categoryName}</option> : null}
-                </select>
+                <input value={b.name} onChange={(e) => updRow(budgetRows, b.id, { name: e.target.value, selected: true }, setBudgetRows)} placeholder={t("Budget name (free)", "Nama budget (bebas)")} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" />
+                <input value={b.categoryName} onChange={(e) => updRow(budgetRows, b.id, { categoryName: e.target.value, selected: true }, setBudgetRows)} list="setup-budget-categories" placeholder={t("Category (grouping)", "Kategori (pengelompokan)")} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" />
                 <input value={b.periodValue} onChange={(e) => updRow(budgetRows, b.id, { periodValue: e.target.value, selected: true }, setBudgetRows)} className="rounded-md border border-slate-200 px-3 py-2 text-sm" inputMode="numeric" placeholder="1" />
                 <select value={b.periodUnit} onChange={(e) => updRow(budgetRows, b.id, { periodUnit: e.target.value as any, selected: true }, setBudgetRows)} className="rounded-md border border-slate-200 bg-white px-2 py-2 text-sm">
                   <option value="DAY">{t("Day(s)", "Hari")}</option>
@@ -339,7 +337,7 @@ export default function SetupPageClient() {
                 <button type="button" onClick={() => rmRow(budgetRows, b.id, setBudgetRows)} className="justify-self-start rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"><IconTrash size={15} /></button>
               </div>
             ))}
-            <p className="text-xs text-slate-500">{t("Examples: 1 day, 7 days, 15 days, 1 month, 3 months. Only checked rows with amount > 0 are seeded.", "Contoh: 1 hari, 7 hari, 15 hari, 1 bulan, 3 bulan. Hanya baris yang dicentang dan nominal > 0 yang di-seed.")}</p>
+            <p className="text-xs text-slate-500">{t("Budget name is free. Category groups spending (spent is calculated from transactions in that category). Examples: 1 day, 7 days, 15 days, 1 month, 3 months.", "Nama budget bebas. Kategori mengelompokkan pengeluaran (terpakai dihitung dari transaksi kategori itu). Contoh: 1 hari, 7 hari, 15 hari, 1 bulan, 3 bulan.")}</p>
           </div>
         </section>
 

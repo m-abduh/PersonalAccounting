@@ -16,7 +16,8 @@ type ParseResult = {
   date: string | null;
   accountId: string | null;
   toAccountId: string | null;
-  categoryId: string | null;
+  chartAccountId: string | null;
+  categoryId?: string | null;
   description: string | null;
   note: string | null;
   confidence: number;
@@ -27,7 +28,7 @@ export default function NewTransactionPage() {
   const { data, user, refresh } = useAppData();
   const { locale } = useLocale();
   const accounts = data?.accounts ?? [];
-  const categories = data?.categories ?? [];
+  const chartAccounts = data?.chartAccounts ?? [];
   const currency = (user?.baseCurrency || "IDR").toUpperCase();
   const currencySymbol = getCurrencySymbol(currency);
   const [type, setType] = useState<TxType | "">("");
@@ -39,7 +40,7 @@ export default function NewTransactionPage() {
     date: "",
     accountId: "",
     toAccountId: "",
-    categoryId: "",
+    chartAccountId: "",
     description: "",
     note: "",
   });
@@ -69,7 +70,7 @@ export default function NewTransactionPage() {
     };
   }, []);
 
-  const filteredCategories = useMemo(() => categories.filter((c) => c.kind === type), [categories, type]);
+  const filteredCoa = useMemo(() => chartAccounts.filter((c) => c.isActive && (type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")), [chartAccounts, type]);
   const isTransfer = type === "TRANSFER";
   const [canUseVoice, setCanUseVoice] = useState<boolean | null>(null);
 
@@ -83,7 +84,7 @@ export default function NewTransactionPage() {
       date: keepDate ? (form.date || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10),
       accountId: accounts[0]?.id || "",
       toAccountId: "",
-      categoryId: "",
+      chartAccountId: "",
       description: "",
       note: "",
     });
@@ -94,7 +95,7 @@ export default function NewTransactionPage() {
 
   function applyParsed(parsed: ParseResult) {
     const accountIds = new Set(accounts.map((a) => a.id));
-    const categoryIds = new Set(categories.filter((c) => c.kind === type).map((c) => c.id));
+    const coaIds = new Set(chartAccounts.filter((c) => c.isActive && (type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")).map((c) => c.id));
     setForm((prev) => {
       const next = { ...prev };
       if (typeof parsed.amount === "number" && Number.isFinite(parsed.amount) && parsed.amount > 0) next.amount = String(Math.round(parsed.amount * 100) / 100);
@@ -102,9 +103,10 @@ export default function NewTransactionPage() {
       if (parsed.accountId && accountIds.has(parsed.accountId)) next.accountId = parsed.accountId;
       if (type === "TRANSFER") {
         if (parsed.toAccountId && accountIds.has(parsed.toAccountId) && parsed.toAccountId !== (parsed.accountId || next.accountId)) next.toAccountId = parsed.toAccountId;
-        next.categoryId = "";
+        next.chartAccountId = "";
       } else {
-        if (parsed.categoryId && categoryIds.has(parsed.categoryId)) next.categoryId = parsed.categoryId;
+        const coaId = parsed.chartAccountId || parsed.categoryId;
+        if (coaId && coaIds.has(coaId)) next.chartAccountId = coaId;
         next.toAccountId = "";
       }
       if (typeof parsed.description === "string" && parsed.description.trim()) next.description = parsed.description.trim().slice(0, 120);
@@ -193,7 +195,7 @@ export default function NewTransactionPage() {
       await api.post("/transactions", {
         accountId: form.accountId,
         toAccountId: isTransfer ? (form.toAccountId || null) : null,
-        categoryId: !isTransfer ? (form.categoryId || null) : null,
+        chartAccountId: !isTransfer ? (form.chartAccountId || null) : null,
         type,
         amount: Number(form.amount || 0),
         date: form.date,
@@ -212,7 +214,7 @@ export default function NewTransactionPage() {
 
   const voiceHint = !type
     ? (locale === "id" ? "Pilih tipe transaksi dulu, lalu rekam suara. Contoh: \"makan siang 25000 dari BCA kategori Food hari ini\"." : "Choose transaction type first, then record. Example: \"Lunch 25 from BCA Food today\".")
-    : (locale === "id" ? "Rekam suara, lalu otomatis diisi ke kolom yang cocok (hanya akun/kategori yang sudah ada)." : "Record voice, then fields are auto-filled (only existing accounts/categories are used).");
+    : (locale === "id" ? "Rekam suara, lalu otomatis diisi ke kolom yang cocok (hanya akun/COA yang sudah ada)." : "Record voice, then fields are auto-filled (only existing accounts/COA are used).");
 
   return (
     <AppShell active="/transactions" title={locale === "id" ? "Tambah Transaksi" : "Add Transaction"} subtitle={locale === "id" ? "Catat pemasukan, pengeluaran, atau transfer" : "Record a new income, expense, or transfer"}>
@@ -251,7 +253,7 @@ export default function NewTransactionPage() {
                   const activeClass = t === "EXPENSE" ? "border-rose-200 bg-rose-50 text-rose-700 ring-rose-100" : t === "INCOME" ? "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100" : "border-slate-300 bg-slate-100 text-slate-800 ring-slate-200";
                   const label = locale === "id" ? (t === "EXPENSE" ? "Pengeluaran" : t === "INCOME" ? "Pemasukan" : "Transfer") : t.toLowerCase();
                   return (
-                    <button key={t} type="button" onClick={() => { setType(t); setForm((p) => ({ ...p, categoryId: "", toAccountId: "" })); setVoiceError(null); }} className={`rounded-xl border px-4 py-3 text-xs font-medium capitalize transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                    <button key={t} type="button" onClick={() => { setType(t); setForm((p) => ({ ...p, chartAccountId: "", toAccountId: "" })); setVoiceError(null); }} className={`rounded-xl border px-4 py-3 text-xs font-medium capitalize transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                       {label}
                     </button>
                   );
@@ -304,10 +306,10 @@ export default function NewTransactionPage() {
                   </Select>
                 </Field>
               ) : (
-                <Field label={locale === "id" ? "Kategori" : "Category"}>
-                  <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} disabled={!type}>
-                    <option value="">{locale === "id" ? "Pilih kategori" : "Select category"}</option>
-                    {filteredCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <Field label={locale === "id" ? "COA (Kategori)" : "COA (Category)"}>
+                  <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })} disabled={!type}>
+                    <option value="">{locale === "id" ? "Pilih akun COA" : "Select COA account"}</option>
+                    {filteredCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
                   </Select>
                 </Field>
               )}
@@ -331,7 +333,7 @@ export default function NewTransactionPage() {
             <ul className="mt-3 space-y-3 text-xs text-slate-600 md:text-sm">
               <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" /><span>{locale === "id" ? "Pilih tipe transaksi dulu (Wajib)." : "Choose transaction type first (required)."}</span></li>
               <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" /><span>{locale === "id" ? "Sebutkan jumlah, akun, kategori, tanggal, dan deskripsi." : "Mention amount, account, category, date, and description."}</span></li>
-              <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" /><span>{locale === "id" ? "AI hanya mengisi dari akun/kategori yang sudah ada." : "AI fills only from existing accounts/categories."}</span></li>
+              <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" /><span>{locale === "id" ? "AI hanya mengisi dari akun/COA yang sudah ada." : "AI fills only from existing accounts/COA."}</span></li>
             </ul>
           </Card>
           <Card className="bg-slate-50 p-5">

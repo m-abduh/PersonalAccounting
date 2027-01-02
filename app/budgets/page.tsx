@@ -8,7 +8,7 @@ import { formatCurrency } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, Button, ProgressBar, progressTone } from "@/components/ui";
 import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabler/icons-react";
-import { BudgetFormModal, CategoryFormModal } from "@/components/FormModals";
+import { BudgetFormModal, CoaFormModal } from "@/components/FormModals";
 import { useLocale, format } from "@/lib/i18n";
 
 function periodLabel(unit?: string, value?: number, fallback?: string) {
@@ -22,7 +22,7 @@ function periodLabel(unit?: string, value?: number, fallback?: string) {
 export default function BudgetsPage() {
   const { m } = useLocale();
   const [open, setOpen] = useState(false);
-  const [openCategory, setOpenCategory] = useState(false);
+  const [openCoa, setOpenCoa] = useState(false);
   const { budgets } = useFinance();
   const rows = budgets.map((b: any) => {
     const budget = Number(b.budget ?? b.amount ?? 0);
@@ -41,7 +41,7 @@ export default function BudgetsPage() {
   }, 0);
   const remaining = totalBudget - totalSpent;
   const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
-  const riskiest = [...rows].sort((a, b) => b.pct - a.pct)[0] || { category: "-", pct: 0 };
+  const riskiest: any = [...rows].sort((a, b) => b.pct - a.pct)[0] || { name: "-", category: "-", pct: 0 };
   const overCount = rows.filter((b) => b.pct >= 85).length;
 
   return (
@@ -49,7 +49,7 @@ export default function BudgetsPage() {
       <AIAdvisor context="budgets"
         summary={`${riskiest.category} is the tightest category (${riskiest.pct}% used). ${overCount} categories are near/over limit — reallocate remaining budget before period end.`}
         insights={[
-          { label: "Tightest", value: `${riskiest.category} ${riskiest.pct}%`, tone: riskiest.pct >= 100 ? "warn" : "neutral" },
+          { label: "Tightest", value: `${riskiest.name || riskiest.category} ${riskiest.pct}%`, tone: riskiest.pct >= 100 ? "warn" : "neutral" },
           { label: "Remaining", value: formatCurrency(remaining), tone: remaining > 0 ? "good" : "warn" },
           { label: "At risk", value: `${overCount}/${rows.length}`, tone: overCount > 0 ? "warn" : "good" },
         ]}
@@ -73,7 +73,7 @@ export default function BudgetsPage() {
             <Table minWidth="min-w-[760px]">
               <TableHead>
                 <tr>
-                  <Th>Budget</Th><Th>{m.common.category}</Th><Th>{m.common.period}</Th><Th align="right">{m.budgets.budget}</Th><Th align="right">{m.budgets.spent}</Th><Th align="right">{m.budgets.remaining}</Th><Th>{m.budgets.progress}</Th><Th>{m.common.status}</Th>
+                  <Th>Budget</Th><Th>COA (Grouping)</Th><Th>{m.common.period}</Th><Th align="right">{m.budgets.budget}</Th><Th align="right">{m.budgets.spent}</Th><Th align="right">{m.budgets.remaining}</Th><Th>{m.budgets.progress}</Th><Th>{m.common.status}</Th>
                 </tr>
               </TableHead>
               <TableBody>
@@ -86,9 +86,9 @@ export default function BudgetsPage() {
                   const badge = usedPct >= 100 ? "danger" : usedPct >= 85 ? "warning" : "success";
                   const status = usedPct >= 100 ? "Over limit" : usedPct >= 85 ? "Near limit" : "On track";
                   return (
-                    <tr key={b.id || b.category} className="hover:bg-slate-50/70">
-                      <Td className="font-medium text-slate-900">{b.name || b.category}</Td>
-                      <Td className="text-slate-600">{b.category}</Td>
+                    <tr key={b.id || b.name} className="hover:bg-slate-50/70">
+                      <Td className="font-medium text-slate-900">{b.name || b.chartAccount || b.category}</Td>
+                      <Td className="text-slate-600">{b.chartAccount || b.category}</Td>
                       <Td className="text-slate-600">{b.periodLabel}</Td>
                       <Td align="right" className="text-slate-700">{formatCurrency(b.budget)}</Td>
                       <Td align="right" className="font-medium text-slate-900">{formatCurrency(b.spent)}</Td>
@@ -114,7 +114,7 @@ export default function BudgetsPage() {
               <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{m.budgets.budgetOverview}</h2>
               <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.budgets.overallUsage}</p>
             </div>
-            <Button variant="secondary" className="shrink-0 px-3 py-2 text-sm" onClick={() => setOpenCategory(true)}>+ Add category</Button>
+<Button variant="secondary" className="shrink-0 px-3 py-2 text-sm" onClick={() => setOpenCoa(true)}>+ Add COA</Button>
           </div>
           <div className="mt-6">
             <div className="flex items-end justify-between gap-4">
@@ -130,12 +130,12 @@ export default function BudgetsPage() {
           </div>
           <div className="mt-6 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-100">
             <p className="text-xs font-medium text-amber-800 md:text-sm">{m.budgets.attention}</p>
-            <p className="mt-1 text-xs leading-relaxed text-amber-700 md:text-sm">{format(m.budgets.tightestCategory, { category: riskiest.category, pct: riskiest.pct })}</p>
+            <p className="mt-1 text-xs leading-relaxed text-amber-700 md:text-sm">{format(m.budgets.tightestCategory, { category: riskiest.name || riskiest.category, pct: riskiest.pct })}</p>
           </div>
         </Card>
       </section>
       <BudgetFormModal open={open} onClose={() => setOpen(false)} />
-      <CategoryFormModal open={openCategory} onClose={() => setOpenCategory(false)} defaultKind="EXPENSE" />
+      <CoaFormModal open={openCoa} onClose={() => setOpenCoa(false)} />
     </AppShell>
   );
 }

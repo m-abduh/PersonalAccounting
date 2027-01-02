@@ -15,8 +15,7 @@ type AccountType = "BANK" | "CASH" | "E_WALLET" | "OTHER";
 type LiabilityType = "LOAN" | "REVOLVING" | "OTHER";
 
 type CoaItem = { id: string; code: string; name: string; type: CoaType; normalBalance: NormalBalance; selected: boolean };
-type CategoryItem = { id: string; name: string; kind: TxKind; selected: boolean };
-type BudgetItem = { id: string; name: string; categoryName: string; selected: boolean; amount: string; periodValue: string; periodUnit: 'DAY'|'WEEK'|'MONTH'|'YEAR' };
+type BudgetItem = { id: string; name: string; chartAccountCode: string; chartAccountName: string; selected: boolean; amount: string; periodValue: string; periodUnit: 'DAY'|'WEEK'|'MONTH'|'YEAR' };
 type AccountItem = { id: string; name: string; type: AccountType; openingBalance: string; selected: boolean };
 type AssetItem = { id: string; name: string; category: string; currentValue: string; selected: boolean };
 type LiabilityItem = { id: string; name: string; type: LiabilityType; outstanding: string; dueDate: string; selected: boolean };
@@ -107,7 +106,6 @@ const FOCUS_PRESETS = {
 type FocusKey = keyof typeof FOCUS_PRESETS;
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function mkCoa(rows: readonly any[]): CoaItem[] { return rows.map((r) => ({ id: uid(), ...r, selected: true })); }
-function mkCat(rows: readonly any[]): CategoryItem[] { return rows.map((r) => ({ id: uid(), ...r, selected: true })); }
 function mkAcct(rows: readonly any[]): AccountItem[] { return rows.map((r) => ({ id: uid(), ...r, openingBalance: "", selected: true })); }
 function mkAsset(rows: readonly any[]): AssetItem[] { return rows.map((r) => ({ id: uid(), ...r, currentValue: "", selected: true })); }
 
@@ -126,12 +124,11 @@ export default function SetupPageClient() {
   const [profileLocale, setProfileLocale] = useState<"en" | "id">("en");
   const [timezone, setTimezone] = useState("Asia/Jakarta");
   const [coa, setCoa] = useState<CoaItem[]>(mkCoa(FOCUS_PRESETS.personal.coa));
-  const [categories, setCategories] = useState<CategoryItem[]>(mkCat(FOCUS_PRESETS.personal.categories));
   const [accounts, setAccounts] = useState<AccountItem[]>(mkAcct(FOCUS_PRESETS.personal.accounts));
   const [assets, setAssets] = useState<AssetItem[]>(mkAsset(FOCUS_PRESETS.personal.assets));
   const [hasLiability, setHasLiability] = useState(false);
   const [liabilities, setLiabilities] = useState<LiabilityItem[]>([{ id: uid(), name: "", type: "OTHER", outstanding: "", dueDate: "", selected: true }]);
-  const [budgetRows, setBudgetRows] = useState<BudgetItem[]>(FOCUS_PRESETS.personal.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const })));
+  const [budgetRows, setBudgetRows] = useState<BudgetItem[]>(FOCUS_PRESETS.personal.coa.filter((c:any)=>c.type==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, chartAccountCode: c.code, chartAccountName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -154,33 +151,30 @@ export default function SetupPageClient() {
     setFocus(key);
     const p = FOCUS_PRESETS[key];
     setCoa(mkCoa(p.coa));
-    setCategories(mkCat(p.categories));
     setAccounts(mkAcct(p.accounts));
     setAssets(mkAsset(p.assets));
-    const expense = p.categories.filter((c:any)=>c.kind==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, categoryName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const }));
+    const expense = p.coa.filter((c:any)=>c.type==='EXPENSE').map((c:any)=>({ id: uid(), name: c.name, chartAccountCode: c.code, chartAccountName: c.name, selected: true, amount: '', periodValue: '1', periodUnit: 'MONTH' as const }));
     setBudgetRows(expense);
   }
 
-  const expenseCategories = useMemo(() => categories.filter((c) => c.selected && c.kind === "EXPENSE" && c.name.trim()), [categories]);
+  const expenseCoa = useMemo(() => coa.filter((c) => c.selected && c.type === "EXPENSE" && c.name.trim()), [coa]);
   useEffect(() => {
     setBudgetRows((prev) => {
-      const byName = new Map(prev.map((r) => [r.categoryName.trim().toLowerCase(), r]));
+      const byKey = new Map(prev.map((r) => [(r.chartAccountCode || r.chartAccountName).trim().toLowerCase(), r]));
       const next: BudgetItem[] = [];
-      for (const c of expenseCategories) {
-        const k = c.name.trim().toLowerCase();
-        const ex = byName.get(k);
-        next.push({ id: ex?.id || uid(), name: ex?.name || c.name.trim(), categoryName: c.name.trim(), selected: ex ? !!ex.selected : true, amount: ex?.amount || "", periodValue: ex?.periodValue || "1", periodUnit: (ex?.periodUnit || "MONTH") as any });
+      for (const c of expenseCoa) {
+        const k = (c.code || c.name).trim().toLowerCase();
+        const ex = byKey.get(k);
+        next.push({ id: ex?.id || uid(), name: ex?.name || c.name.trim(), chartAccountCode: c.code.trim(), chartAccountName: c.name.trim(), selected: ex ? !!ex.selected : true, amount: ex?.amount || "", periodValue: ex?.periodValue || "1", periodUnit: (ex?.periodUnit || "MONTH") as any });
       }
-      // keep custom rows user added that don't match an expense category name (or empty rows)
       for (const r of prev) {
-        const k = r.categoryName.trim().toLowerCase();
-        if (!k || !expenseCategories.some((c) => c.name.trim().toLowerCase() === k)) next.push(r);
+        const k = (r.chartAccountCode || r.chartAccountName).trim().toLowerCase();
+        if (!k || !expenseCoa.some((c) => (c.code || c.name).trim().toLowerCase() === k)) next.push(r);
       }
-      // de-dupe by id
       const seen = new Set<string>();
       return next.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
     });
-  }, [expenseCategories]);
+  }, [expenseCoa]);
 
   const t = (en: string, id: string) => (profileLocale === "id" ? id : en);
   function toggleRow<T extends { id: string; selected: boolean }>(rows: T[], id: string, setRows: (v: T[]) => void) { setRows(rows.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r))); }
@@ -191,12 +185,11 @@ export default function SetupPageClient() {
     if (busy) return;
     setError(null);
     if (!name.trim()) { setError(t("Name is required.", "Nama wajib diisi.")); return; }
-    const budgets = budgetRows.filter((b) => b.selected && Number(b.amount || 0) > 0 && b.categoryName.trim()).map((b) => ({ name: (b.name || b.categoryName).trim(), categoryName: b.categoryName.trim(), amount: Number(b.amount || 0), periodUnit: b.periodUnit || 'MONTH', periodValue: Math.max(1, Number(b.periodValue || 1)) }));
+    const budgets = budgetRows.filter((b) => b.selected && Number(b.amount || 0) > 0 && (b.chartAccountName.trim() || b.chartAccountCode.trim())).map((b) => ({ name: (b.name || b.chartAccountName).trim(), chartAccountCode: b.chartAccountCode.trim() || undefined, chartAccountName: b.chartAccountName.trim() || undefined, categoryName: b.chartAccountName.trim() || undefined, amount: Number(b.amount || 0), periodUnit: b.periodUnit || 'MONTH', periodValue: Math.max(1, Number(b.periodValue || 1)) }));
     const payload = {
       profile: { name: name.trim(), workspaceName: workspaceName.trim() || "Personal", baseCurrency: baseCurrency.trim() || "IDR", locale: profileLocale, timezone: timezone.trim() || "Asia/Jakarta" },
       focus,
       chartAccounts: coa.filter((r) => r.selected && r.code.trim() && r.name.trim()).map((r) => ({ code: r.code.trim(), name: r.name.trim(), type: r.type, normalBalance: r.normalBalance })),
-      categories: categories.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), kind: r.kind })),
       budgets,
       accounts: accounts.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), type: r.type, currency: baseCurrency.trim() || "IDR", openingBalance: Number(r.openingBalance || 0) })),
       assets: assets.filter((r) => r.selected && r.name.trim()).map((r) => ({ name: r.name.trim(), category: r.category.trim() || "General", currentValue: Number(r.currentValue || 0) })),
@@ -264,7 +257,7 @@ export default function SetupPageClient() {
               return (
                 <button key={key} type="button" onClick={() => applyFocus(key)} className={`rounded-xl border px-4 py-4 text-left transition ${active ? "border-teal-600 bg-teal-50 ring-1 ring-teal-600" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
                   <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-900">{FOCUS_PRESETS[key].label[profileLocale]}</span>{active ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-teal-700 text-white"><IconCheck size={12} /></span> : null}</div>
-                  <p className="mt-2 text-xs text-slate-500">{FOCUS_PRESETS[key].categories.length} categories · {FOCUS_PRESETS[key].accounts.length} accounts</p>
+                  <p className="mt-2 text-xs text-slate-500">{FOCUS_PRESETS[key].coa.length} COA · {FOCUS_PRESETS[key].accounts.length} accounts</p>
                 </button>
               );
             })}
@@ -297,35 +290,16 @@ export default function SetupPageClient() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("4. Category seeding", "4. Seeding kategori")}</h2><p className="mt-1 text-sm text-slate-500">{t("Pick categories to create. Expense categories can be budgeted next.", "Pilih kategori yang akan dibuat. Kategori expense bisa diberi budget berikutnya.")}</p></div>
-            <button type="button" onClick={() => setCategories([...categories, { id: uid(), name: "", kind: "EXPENSE", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add category", "Tambah kategori")}</button>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {categories.map((row) => (
-              <div key={row.id} className={`rounded-xl border p-3 ${row.selected ? "border-teal-200 bg-teal-50/40" : "border-slate-200 bg-white"}`}>
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={row.selected} onChange={() => toggleRow(categories, row.id, setCategories)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
-                  <input value={row.name} onChange={(e) => updRow(categories, row.id, { name: e.target.value }, setCategories)} className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm" placeholder={t("Category name", "Nama kategori")} />
-                  <select value={row.kind} onChange={(e) => updRow(categories, row.id, { kind: e.target.value as any }, setCategories)} className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm"><option value="EXPENSE">Expense</option><option value="INCOME">Income</option><option value="TRANSFER">Transfer</option></select>
-                  <button type="button" onClick={() => rmRow(categories, row.id, setCategories)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"><IconTrash size={15} /></button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Budget seeding", "5. Seeding budget")}</h2><p className="mt-1 text-sm text-slate-500">{t("Create budget names freely, then pick a category to group/calculate spending. Custom period supported.", "Buat nama budget bebas, lalu pilih kategori untuk mengelompokkan/menghitung pengeluaran. Periode custom didukung.")}</p></div>
-            <button type="button" onClick={() => setBudgetRows((prev) => [...prev, { id: uid(), name: "", categoryName: expenseCategories[0]?.name || categories.find((c)=>c.kind==='EXPENSE')?.name || "", selected: true, amount: "", periodValue: "1", periodUnit: "MONTH" }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add budget", "Tambah budget")}</button>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("4. Budget seeding", "4. Seeding budget")}</h2><p className="mt-1 text-sm text-slate-500">{t("Create budget names freely, then pick a COA expense account to group/calculate spending. COA is the master data.", "Buat nama budget bebas, lalu pilih akun COA expense untuk mengelompokkan/menghitung pengeluaran. COA adalah master data.")}</p></div>
+            <button type="button" onClick={() => setBudgetRows((prev) => [...prev, { id: uid(), name: "", chartAccountCode: expenseCoa[0]?.code || "", chartAccountName: expenseCoa[0]?.name || "", selected: true, amount: "", periodValue: "1", periodUnit: "MONTH" }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add budget", "Tambah budget")}</button>
           </div>
           <div className="mt-4 space-y-3">
-            <datalist id="setup-budget-categories">{categories.filter((c)=>c.kind==='EXPENSE' && c.name.trim()).map((c)=><option key={c.id} value={c.name} />)}</datalist>
+            <datalist id="setup-budget-coa">{expenseCoa.map((c)=><option key={c.id} value={c.name} />)}</datalist>
             {budgetRows.length === 0 ? <p className="text-sm text-slate-500">{t("No budget rows yet.", "Belum ada baris budget.")}</p> : budgetRows.map((b) => (
               <div key={b.id} className={`grid gap-2 rounded-xl border p-3 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_110px_140px_minmax(0,1fr)_auto] lg:items-center ${b.selected ? "border-teal-200 bg-teal-50/40" : "border-slate-200 bg-white"}`}>
                 <input type="checkbox" checked={!!b.selected} onChange={(e) => updRow(budgetRows, b.id, { selected: e.target.checked }, setBudgetRows)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
                 <input value={b.name} onChange={(e) => updRow(budgetRows, b.id, { name: e.target.value, selected: true }, setBudgetRows)} placeholder={t("Budget name (free)", "Nama budget (bebas)")} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" />
-                <input value={b.categoryName} onChange={(e) => updRow(budgetRows, b.id, { categoryName: e.target.value, selected: true }, setBudgetRows)} list="setup-budget-categories" placeholder={t("Category (grouping)", "Kategori (pengelompokan)")} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" />
+                <select value={b.chartAccountCode} onChange={(e) => { const coa = expenseCoa.find((x)=>x.code===e.target.value); updRow(budgetRows, b.id, { chartAccountCode: e.target.value, chartAccountName: coa?.name || b.chartAccountName, selected: true }, setBudgetRows); }} className="min-w-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-sm"><option value="">{t("Select COA expense", "Pilih COA expense")}</option>{expenseCoa.map((c)=><option key={c.id} value={c.code}>{c.code} - {c.name}</option>)}</select>
                 <input value={b.periodValue} onChange={(e) => updRow(budgetRows, b.id, { periodValue: e.target.value, selected: true }, setBudgetRows)} className="rounded-md border border-slate-200 px-3 py-2 text-sm" inputMode="numeric" placeholder="1" />
                 <select value={b.periodUnit} onChange={(e) => updRow(budgetRows, b.id, { periodUnit: e.target.value as any, selected: true }, setBudgetRows)} className="rounded-md border border-slate-200 bg-white px-2 py-2 text-sm">
                   <option value="DAY">{t("Day(s)", "Hari")}</option>
@@ -337,13 +311,13 @@ export default function SetupPageClient() {
                 <button type="button" onClick={() => rmRow(budgetRows, b.id, setBudgetRows)} className="justify-self-start rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"><IconTrash size={15} /></button>
               </div>
             ))}
-            <p className="text-xs text-slate-500">{t("Budget name is free. Category groups spending (spent is calculated from transactions in that category). Examples: 1 day, 7 days, 15 days, 1 month, 3 months.", "Nama budget bebas. Kategori mengelompokkan pengeluaran (terpakai dihitung dari transaksi kategori itu). Contoh: 1 hari, 7 hari, 15 hari, 1 bulan, 3 bulan.")}</p>
+            <p className="text-xs text-slate-500">{t("Budget name is free. COA expense account groups spending (spent is calculated from transactions using that COA). Examples: 1 day, 7 days, 15 days, 1 month, 3 months.", "Nama budget bebas. Akun COA expense mengelompokkan pengeluaran (terpakai dihitung dari transaksi COA itu). Contoh: 1 hari, 7 hari, 15 hari, 1 bulan, 3 bulan.")}</p>
           </div>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("6. Account list seeding", "6. Seeding daftar akun")}</h2><p className="mt-1 text-sm text-slate-500">{t("Select accounts to create now. Opening balance is optional.", "Pilih akun yang akan dibuat sekarang. Saldo awal opsional.")}</p></div>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Account list seeding", "5. Seeding daftar akun")}</h2><p className="mt-1 text-sm text-slate-500">{t("Select accounts to create now. Opening balance is optional.", "Pilih akun yang akan dibuat sekarang. Saldo awal opsional.")}</p></div>
             <button type="button" onClick={() => setAccounts([...accounts, { id: uid(), name: "", type: "BANK", openingBalance: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add account", "Tambah akun")}</button>
           </div>
           <div className="mt-4 space-y-3">
@@ -361,7 +335,7 @@ export default function SetupPageClient() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("7. Asset seeding", "7. Seeding aset")}</h2><p className="mt-1 text-sm text-slate-500">{t("Optional starter assets. You can skip or customize.", "Aset awal opsional. Bisa dilewati atau disesuaikan.")}</p></div>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("6. Asset seeding", "6. Seeding aset")}</h2><p className="mt-1 text-sm text-slate-500">{t("Optional starter assets. You can skip or customize.", "Aset awal opsional. Bisa dilewati atau disesuaikan.")}</p></div>
             <button type="button" onClick={() => setAssets([...assets, { id: uid(), name: "", category: "General", currentValue: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add asset", "Tambah aset")}</button>
           </div>
           <div className="mt-4 space-y-3">
@@ -379,7 +353,7 @@ export default function SetupPageClient() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("8. Liabilities (optional)", "8. Kewajiban (opsional)")}</h2><p className="mt-1 text-sm text-slate-500">{t("Do you have liabilities now? If yes, add them. If not, skip.", "Punya kewajiban sekarang? Kalau ya, tambahkan. Kalau tidak, lewati.")}</p></div>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("7. Liabilities (optional)", "7. Kewajiban (opsional)")}</h2><p className="mt-1 text-sm text-slate-500">{t("Do you have liabilities now? If yes, add them. If not, skip.", "Punya kewajiban sekarang? Kalau ya, tambahkan. Kalau tidak, lewati.")}</p></div>
             <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={hasLiability} onChange={(e) => setHasLiability(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />{t("I have liabilities", "Saya punya kewajiban")}</label>
           </div>
           {hasLiability ? (

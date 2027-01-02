@@ -177,79 +177,41 @@ export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = 
   );
 }
 
-export function CategoryFormModal({ open, onClose, onSaved, defaultKind = "EXPENSE" }: BaseProps & { defaultKind?: "INCOME" | "EXPENSE" | "TRANSFER" }) {
-  const { refresh } = useAppData();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", kind: defaultKind as "INCOME" | "EXPENSE" | "TRANSFER" });
-  useEffect(() => { if (open) { setError(null); setForm({ name: "", kind: defaultKind }); } }, [open, defaultKind]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      setSaving(true); setError(null);
-      const name = form.name.trim();
-      if (!name) throw new Error("Category name is required");
-      await api.post("/categories", { name, kind: form.kind });
-      await refresh(); onSaved?.(); onClose();
-    } catch (err) { setError(err instanceof Error ? err.message : "Failed to save category"); }
-    finally { setSaving(false); }
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title="Add category" description="Create a category for grouping transactions/budgets.">
-      <form onSubmit={submit} className="space-y-4">
-        <ErrorText error={error} />
-        <Field label="Category name" required>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Food, Transport, Salary" required />
-        </Field>
-        <Field label="Type" required>
-          <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as any })}>
-            <option value="EXPENSE">Expense</option>
-            <option value="INCOME">Income</option>
-            <option value="TRANSFER">Transfer</option>
-          </Select>
-        </Field>
-        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Add category" /></div>
-      </form>
-    </Modal>
-  );
-}
-
 export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
   const { refresh, data } = useAppData();
-  const categories = (data?.categories ?? []).filter((c) => c.kind === "EXPENSE");
+  const expenseCoa = (data?.chartAccounts ?? []).filter((c) => c.type === "EXPENSE" && c.isActive);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", categoryName: "", periodValue: "1", periodUnit: "MONTH", amount: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ name: "", categoryName: categories[0]?.name ?? "", periodValue: "1", periodUnit: "MONTH", amount: "" }); } }, [open, categories.length]);
+  const [form, setForm] = useState({ name: "", chartAccountId: "", periodValue: "1", periodUnit: "MONTH", amount: "" });
+  useEffect(() => { if (open) { setError(null); setForm({ name: "", chartAccountId: expenseCoa[0]?.id ?? "", periodValue: "1", periodUnit: "MONTH", amount: "" }); } }, [open, expenseCoa.length]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      const categoryName = form.categoryName.trim();
-      if (!categoryName) throw new Error("Category is required");
-      const name = form.name.trim() || categoryName;
-      await api.post("/budgets", { name, categoryName, periodUnit: form.periodUnit, periodValue: Math.max(1, Number(form.periodValue || 1)), amount: Number(form.amount || 0), status: "ON_TRACK" });
+      const chartAccountId = form.chartAccountId;
+      if (!chartAccountId) throw new Error("COA expense account is required");
+      const coa = expenseCoa.find((c) => c.id === chartAccountId);
+      const name = form.name.trim() || coa?.name || "Budget";
+      await api.post("/budgets", { name, chartAccountId, periodUnit: form.periodUnit, periodValue: Math.max(1, Number(form.periodValue || 1)), amount: Number(form.amount || 0), status: "ON_TRACK" });
       await refresh(); onSaved?.(); onClose();
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to save budget"); }
     finally { setSaving(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Create budget" description="Set a budget name, pick a category to group spending, and choose a custom period.">
+    <Modal open={open} onClose={onClose} title="Create budget" description="Set a budget name, pick a COA expense account to group spending, and choose a custom period.">
       <form onSubmit={submit} className="space-y-4">
         <ErrorText error={error} />
         <Field label="Budget name" required>
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Uang makan mingguan, Ngopi, Belanja rumah" required />
         </Field>
-        <Field label="Category (grouping)" required>
-          <Select value={form.categoryName} onChange={(e) => setForm({ ...form, categoryName: e.target.value })} required>
-            <option value="">Select category</option>
-            {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+        <Field label="COA (expense grouping)" required>
+          <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })} required>
+            <option value="">Select COA expense account</option>
+            {expenseCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
           </Select>
-          {categories.length === 0 ? <p className="mt-1 text-xs text-slate-500">No expense categories yet. Add one from Budget overview.</p> : null}
+          {expenseCoa.length === 0 ? <p className="mt-1 text-xs text-slate-500">No EXPENSE COA accounts yet. Add one in Accounting / COA first.</p> : null}
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Period length" required>
@@ -265,7 +227,7 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
           </Field>
           <Field label="Budget amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" required /></Field>
         </div>
-        <p className="text-xs text-slate-500">Category groups spending (spent is calculated from transactions in that category). Budget name is free. Example: name “Uang makan mingguan”, category “Food”, 7 days.</p>
+        <p className="text-xs text-slate-500">COA expense account is the source of truth for grouping/spent calculation. Budget name is free.</p>
         <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Create budget" /></div>
       </form>
     </Modal>
@@ -275,7 +237,7 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
 export function AssetFormModal({ open, onClose, onSaved, asset }: BaseProps & { asset?: { id: string; name: string; category: string; value?: number; currentValue?: number; note?: string | null; status?: string } | null }) {
   const { refresh, data } = useAppData();
   const accounts = data?.accounts ?? [];
-  const categories = data?.categories ?? [];
+  const chartAccounts = data?.chartAccounts ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!asset?.id;
@@ -308,14 +270,14 @@ export function AssetFormModal({ open, onClose, onSaved, asset }: BaseProps & { 
         await api.post("/assets", payload);
         if (form.funding === "CASH") {
           if (!form.accountId) throw new Error("Select funding account");
-          let purchaseCat = (categories as any[]).find((c) => c.kind === "EXPENSE" && c.name.toLowerCase() === "asset purchase");
-          if (!purchaseCat) {
-            try { purchaseCat = await api.post<any>("/categories", { name: "Asset Purchase", kind: "EXPENSE" }); } catch { purchaseCat = undefined; }
+          let purchaseCoa = (chartAccounts as any[]).find((c) => c.type === "EXPENSE" && String(c.name).toLowerCase() === "asset purchase");
+          if (!purchaseCoa) {
+            try { purchaseCoa = await api.post<any>("/coa", { code: "5998", name: "Asset Purchase", type: "EXPENSE", normalBalance: "DEBIT", isActive: true }); } catch { purchaseCoa = undefined; }
           }
           await api.post("/transactions", {
             accountId: form.accountId,
             toAccountId: null,
-            categoryId: (purchaseCat as any)?.id ?? null,
+            chartAccountId: (purchaseCoa as any)?.id ?? null,
             type: "EXPENSE",
             amount,
             date: form.date,
@@ -434,23 +396,23 @@ export function LiabilityFormModal({ open, onClose, onSaved, liability }: BasePr
 export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: BaseProps & { liability?: { id: string; name: string; outstanding: number; status: string } | null }) {
   const { refresh, data } = useAppData();
   const accounts = data?.accounts ?? [];
-  const categories = data?.categories ?? [];
+  const chartAccounts = data?.chartAccounts ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ accountId: "", amount: "", date: "", description: "", categoryId: "" });
+  const [form, setForm] = useState({ accountId: "", amount: "", date: "", description: "", chartAccountId: "" });
   useEffect(() => {
     if (open) {
-      const repay = categories.find((c) => c.kind === "EXPENSE" && c.name.toLowerCase() === "loan repayment");
+      const repay = chartAccounts.find((c) => c.type === "EXPENSE" && c.name.toLowerCase() === "loan repayment");
       setError(null);
       setForm({
         accountId: accounts[0]?.id ?? "",
         amount: liability?.outstanding ? String(liability.outstanding) : "",
         date: new Date().toISOString().slice(0, 10),
         description: liability?.name ? `Payment - ${liability.name}` : "Liability payment",
-        categoryId: repay?.id ?? "",
+        chartAccountId: repay?.id ?? "",
       });
     }
-  }, [open, liability?.id, accounts.length, categories.length]);
+  }, [open, liability?.id, accounts.length, chartAccounts.length]);
 
   const selectedAccount = accounts.find((a: any) => a.id === form.accountId);
   const amount = Number(form.amount || 0);
@@ -471,7 +433,7 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
       await api.post("/transactions", {
         accountId: form.accountId,
         toAccountId: null,
-        categoryId: form.categoryId || null,
+        chartAccountId: form.chartAccountId || null,
         type: "EXPENSE",
         amount,
         date: form.date,
@@ -520,10 +482,10 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
           </Field>
           <Field label="Date" required><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /></Field>
         </div>
-        <Field label="Category">
-          <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-            <option value="">No category</option>
-            {categories.filter((c) => c.kind === "EXPENSE").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <Field label="COA (expense)">
+          <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })}>
+            <option value="">No COA</option>
+            {chartAccounts.filter((c) => c.type === "EXPENSE" && c.isActive).map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
           </Select>
         </Field>
         <Field label="Description" required><Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></Field>
@@ -537,11 +499,11 @@ export function LiabilityPaymentModal({ open, onClose, onSaved, liability }: Bas
 export function TransactionFormModal({ open, onClose, onSaved, transaction }: BaseProps & { transaction?: any }) {
   const { refresh, data } = useAppData();
   const accounts = data?.accounts ?? [];
-  const categories = data?.categories ?? [];
+  const chartAccounts = data?.chartAccounts ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!transaction?.id;
-  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", toAccountId: "", categoryId: "", description: "", note: "" });
+  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", toAccountId: "", chartAccountId: "", description: "", note: "" });
   useEffect(() => {
     if (open) {
       setError(null);
@@ -551,14 +513,14 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
         date: transaction?.date ? String(transaction.date).slice(0,10) : new Date().toISOString().slice(0,10),
         accountId: transaction?.accountId ?? accounts[0]?.id ?? "",
         toAccountId: transaction?.toAccountId ?? "",
-        categoryId: transaction?.categoryId ?? "",
+        chartAccountId: transaction?.chartAccountId ?? transaction?.categoryId ?? "",
         description: transaction?.description ?? "",
         note: transaction?.note ?? "",
       });
     }
   }, [open, accounts.length, transaction]);
 
-  const filteredCategories = useMemo(() => categories.filter((c) => c.kind === form.type), [categories, form.type]);
+  const filteredCoa = useMemo(() => chartAccounts.filter((c) => c.isActive && (form.type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")), [chartAccounts, form.type]);
   const isTransfer = form.type === "TRANSFER";
 
   async function submit(e: React.FormEvent) {
@@ -568,7 +530,7 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
       const payload = {
         accountId: form.accountId,
         toAccountId: isTransfer ? form.toAccountId : null,
-        categoryId: !isTransfer ? (form.categoryId || null) : null,
+        chartAccountId: !isTransfer ? (form.chartAccountId || null) : null,
         type: form.type,
         amount: Number(form.amount || 0),
         date: form.date,
@@ -594,7 +556,7 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
               const active = form.type === t;
               const activeClass = t === "EXPENSE" ? "border-rose-200 bg-rose-50 text-rose-700 ring-rose-100" : t === "INCOME" ? "border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-100" : "border-slate-300 bg-slate-100 text-slate-800 ring-slate-200";
               return (
-                <button key={t} type="button" onClick={() => setForm({ ...form, type: t, categoryId: "" })} className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                <button key={t} type="button" onClick={() => setForm({ ...form, type: t, chartAccountId: "" })} className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition md:text-sm ${active ? `${activeClass} ring-1 ring-inset` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                   {t === "EXPENSE" ? "Expense" : t === "INCOME" ? "Income" : "Transfer"}
                 </button>
               );
@@ -620,10 +582,10 @@ export function TransactionFormModal({ open, onClose, onSaved, transaction }: Ba
               </Select>
             </Field>
           ) : (
-            <Field label="Category">
-              <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-                <option value="">Select category</option>
-                {filteredCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <Field label="COA (category)">
+              <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })}>
+                <option value="">Select COA account</option>
+                {filteredCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
               </Select>
             </Field>
           )}
@@ -640,12 +602,12 @@ export function ManualJournalModal({ open, onClose, onSaved }: BaseProps) {
   // Manual journal maps to a real transaction so it persists in backend.
   const { refresh, data } = useAppData();
   const accounts = data?.accounts ?? [];
-  const categories = data?.categories ?? [];
+  const chartAccounts = data?.chartAccounts ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", categoryId: "", description: "", note: "" });
-  useEffect(() => { if (open) { setError(null); setForm({ type: "EXPENSE", amount: "", date: new Date().toISOString().slice(0,10), accountId: accounts[0]?.id ?? "", categoryId: "", description: "", note: "" }); } }, [open, accounts.length]);
-  const filteredCategories = useMemo(() => categories.filter((c) => c.kind === form.type), [categories, form.type]);
+  const [form, setForm] = useState({ type: "EXPENSE", amount: "", date: "", accountId: "", chartAccountId: "", description: "", note: "" });
+  useEffect(() => { if (open) { setError(null); setForm({ type: "EXPENSE", amount: "", date: new Date().toISOString().slice(0,10), accountId: accounts[0]?.id ?? "", chartAccountId: "", description: "", note: "" }); } }, [open, accounts.length]);
+  const filteredCoa = useMemo(() => chartAccounts.filter((c) => c.isActive && (form.type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE")), [chartAccounts, form.type]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -653,7 +615,7 @@ export function ManualJournalModal({ open, onClose, onSaved }: BaseProps) {
       setSaving(true); setError(null);
       await api.post("/transactions", {
         accountId: form.accountId,
-        categoryId: form.categoryId || null,
+        chartAccountId: form.chartAccountId || null,
         type: form.type,
         amount: Number(form.amount || 0),
         date: form.date,
@@ -672,7 +634,7 @@ export function ManualJournalModal({ open, onClose, onSaved }: BaseProps) {
         <ErrorText error={error} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Type" required>
-            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value, categoryId: "" })}>
+            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value, chartAccountId: "" })}>
               <option value="EXPENSE">Expense (Debit expense / Credit account)</option>
               <option value="INCOME">Income (Debit account / Credit income)</option>
             </Select>
@@ -686,10 +648,10 @@ export function ManualJournalModal({ open, onClose, onSaved }: BaseProps) {
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
           </Field>
-          <Field label="Category">
-            <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-              <option value="">Select category</option>
-              {filteredCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <Field label="COA (category)">
+            <Select value={form.chartAccountId} onChange={(e) => setForm({ ...form, chartAccountId: e.target.value })}>
+              <option value="">Select COA account</option>
+              {filteredCoa.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
             </Select>
           </Field>
         </div>

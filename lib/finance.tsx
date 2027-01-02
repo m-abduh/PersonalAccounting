@@ -125,8 +125,6 @@ export function useFinance() {
       ...liabilities.map((l, i) => ({ id: l.id, code: String(2001 + i), name: l.name, type: "LIABILITY", normal: "CREDIT", normalBalance: "CREDIT", balance: l.balance, status: "Active", isActive: true, source: "liability" })),
       { id: "eq-opening", code: "3001", name: "Opening Equity", type: "EQUITY", normal: "CREDIT", normalBalance: "CREDIT", balance: openingEquity(), status: "Active", isActive: true, source: "derived" },
       { id: "eq-retained", code: "3002", name: "Retained Earnings", type: "EQUITY", normal: "CREDIT", normalBalance: "CREDIT", balance: netIncome(), status: "Active", isActive: true, source: "derived" },
-      ...d.categories.filter((c: any) => c.kind === "INCOME").map((c: any, i: number) => ({ id: c.id, code: String(4001 + i), name: c.name, type: "INCOME", normal: "CREDIT", normalBalance: "CREDIT", balance: incomeByCategory(c.name), status: "Active", isActive: true, source: "category" })),
-      ...d.categories.filter((c: any) => c.kind === "EXPENSE").map((c: any, i: number) => ({ id: c.id, code: String(5001 + i), name: c.name, type: "EXPENSE", normal: "DEBIT", normalBalance: "DEBIT", balance: spentByCategory(c.name), status: "Active", isActive: true, source: "category" })),
     ];
 
     const coaAccounts = coaRows.length > 0 ? coaRows : fallbackCoaAccounts;

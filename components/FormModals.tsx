@@ -98,12 +98,12 @@ function suggestCoaCode(type: string, existing: string[]) {
   return String(n);
 }
 
-export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = [] }: BaseProps & { account?: { id: string; code: string; name: string; type: string; normalBalance: string; isActive: boolean } | null; existingCodes?: string[] }) {
+export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = [] }: BaseProps & { account?: { id: string; code: string; name: string; type: string; normalBalance: string; isActive: boolean; accountKind?: string | null; currency?: string | null; openingBalance?: number | null; isPaymentAccount?: boolean | null } | null; existingCodes?: string[] }) {
   const { refresh } = useAppData();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!account?.id;
-  const [form, setForm] = useState({ code: "", name: "", type: "ASSET", normalBalance: "DEBIT", isActive: true });
+  const [form, setForm] = useState({ code: "", name: "", type: "ASSET", normalBalance: "DEBIT", isActive: true, isPaymentAccount: false, accountKind: "BANK", currency: "IDR", openingBalance: "0" });
   useEffect(() => {
     if (open) {
       setError(null);
@@ -114,6 +114,10 @@ export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = 
         type,
         normalBalance: account?.normalBalance ?? ((type === "ASSET" || type === "EXPENSE") ? "DEBIT" : "CREDIT"),
         isActive: account?.isActive ?? true,
+        isPaymentAccount: !!account?.isPaymentAccount,
+        accountKind: account?.accountKind ?? "BANK",
+        currency: account?.currency ?? "IDR",
+        openingBalance: String(account?.openingBalance ?? 0),
       });
     }
   }, [open, account, existingCodes.join(",")]);
@@ -122,7 +126,17 @@ export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = 
     e.preventDefault();
     try {
       setSaving(true); setError(null);
-      const payload = { code: form.code.trim(), name: form.name.trim(), type: form.type, normalBalance: form.normalBalance, isActive: form.isActive };
+      const payload: any = { code: form.code.trim(), name: form.name.trim(), type: form.type, normalBalance: form.normalBalance, isActive: form.isActive };
+      if (form.type === 'ASSET') {
+        payload.isPaymentAccount = !!form.isPaymentAccount;
+        payload.accountKind = form.isPaymentAccount ? form.accountKind : null;
+        payload.currency = form.isPaymentAccount ? (form.currency || 'IDR') : 'IDR';
+        payload.openingBalance = form.isPaymentAccount ? Number(form.openingBalance || 0) : 0;
+      } else {
+        payload.isPaymentAccount = false;
+        payload.accountKind = null;
+        payload.openingBalance = 0;
+      }
       if (isEdit && account) await api.patch(`/coa/${account.id}`, payload);
       else await api.post("/coa", payload);
       await refresh(); onSaved?.(); onClose();
@@ -171,6 +185,21 @@ export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = 
             <option value="inactive">Inactive</option>
           </Select>
         </Field>
+        {form.type === 'ASSET' ? (
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input type="checkbox" checked={!!form.isPaymentAccount} onChange={(e) => setForm({ ...form, isPaymentAccount: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
+              Payment account (cash/bank/e-wallet) for transactions
+            </label>
+            {form.isPaymentAccount ? (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Account kind"><Select value={form.accountKind} onChange={(e) => setForm({ ...form, accountKind: e.target.value })}><option value="BANK">Bank</option><option value="CASH">Cash</option><option value="E_WALLET">E-Wallet</option><option value="OTHER">Other</option></Select></Field>
+                <Field label="Currency"><Input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} /></Field>
+                <Field label="Opening balance"><Input type="number" min="0" step="any" value={form.openingBalance} onChange={(e) => setForm({ ...form, openingBalance: e.target.value })} /></Field>
+              </div>
+            ) : <p className="text-xs text-slate-500">Non-payment asset (inventory/fixed asset). Not shown as a payment account.</p>}
+          </div>
+        ) : null}
         <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel={isEdit ? "Save changes" : "Add COA account"} /></div>
       </form>
     </Modal>

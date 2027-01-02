@@ -24,8 +24,7 @@ const FOCUS_PRESETS = {
   personal: {
     label: { en: "Personal", id: "Personal" },
     coa: [
-      { code: "1000", name: "Cash & Bank", type: "ASSET", normalBalance: "DEBIT" },
-      { code: "1100", name: "Savings", type: "ASSET", normalBalance: "DEBIT" },
+      { code: "1100", name: "Savings / Investment", type: "ASSET", normalBalance: "DEBIT" },
       { code: "2000", name: "Credit Card", type: "LIABILITY", normalBalance: "CREDIT" },
       { code: "3000", name: "Opening Balance Equity", type: "EQUITY", normalBalance: "CREDIT" },
       { code: "4000", name: "Salary Income", type: "INCOME", normalBalance: "CREDIT" },
@@ -45,7 +44,6 @@ const FOCUS_PRESETS = {
   freelancer: {
     label: { en: "Freelancer", id: "Freelancer" },
     coa: [
-      { code: "1000", name: "Cash & Bank", type: "ASSET", normalBalance: "DEBIT" },
       { code: "1100", name: "Accounts Receivable", type: "ASSET", normalBalance: "DEBIT" },
       { code: "2000", name: "Tax Payable", type: "LIABILITY", normalBalance: "CREDIT" },
       { code: "3000", name: "Owner Equity", type: "EQUITY", normalBalance: "CREDIT" },
@@ -65,7 +63,6 @@ const FOCUS_PRESETS = {
   business: {
     label: { en: "Small Business", id: "Bisnis Kecil" },
     coa: [
-      { code: "1000", name: "Cash & Bank", type: "ASSET", normalBalance: "DEBIT" },
       { code: "1200", name: "Inventory", type: "ASSET", normalBalance: "DEBIT" },
       { code: "2000", name: "Accounts Payable", type: "LIABILITY", normalBalance: "CREDIT" },
       { code: "2100", name: "Loan", type: "LIABILITY", normalBalance: "CREDIT" },
@@ -85,7 +82,6 @@ const FOCUS_PRESETS = {
   student: {
     label: { en: "Student", id: "Pelajar/Mahasiswa" },
     coa: [
-      { code: "1000", name: "Cash & Bank", type: "ASSET", normalBalance: "DEBIT" },
       { code: "2000", name: "Student Loan", type: "LIABILITY", normalBalance: "CREDIT" },
       { code: "3000", name: "Opening Balance Equity", type: "EQUITY", normalBalance: "CREDIT" },
       { code: "4000", name: "Allowance/Income", type: "INCOME", normalBalance: "CREDIT" },
@@ -257,7 +253,7 @@ export default function SetupPageClient() {
               return (
                 <button key={key} type="button" onClick={() => applyFocus(key)} className={`rounded-xl border px-4 py-4 text-left transition ${active ? "border-teal-600 bg-teal-50 ring-1 ring-teal-600" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
                   <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-900">{FOCUS_PRESETS[key].label[profileLocale]}</span>{active ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-teal-700 text-white"><IconCheck size={12} /></span> : null}</div>
-                  <p className="mt-2 text-xs text-slate-500">{FOCUS_PRESETS[key].coa.length} COA · {FOCUS_PRESETS[key].accounts.length} accounts</p>
+                  <p className="mt-2 text-xs text-slate-500">{FOCUS_PRESETS[key].coa.length} COA · {FOCUS_PRESETS[key].accounts.length} payment accounts</p>
                 </button>
               );
             })}
@@ -317,14 +313,14 @@ export default function SetupPageClient() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Account list seeding", "5. Seeding daftar akun")}</h2><p className="mt-1 text-sm text-slate-500">{t("Select accounts to create now. Opening balance is optional.", "Pilih akun yang akan dibuat sekarang. Saldo awal opsional.")}</p></div>
-            <button type="button" onClick={() => setAccounts([...accounts, { id: uid(), name: "", type: "BANK", openingBalance: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add account", "Tambah akun")}</button>
+            <div><h2 className="text-base font-semibold text-slate-900">{t("5. Payment accounts (Cash/Bank)", "5. Akun pembayaran (Kas/Bank)")}</h2><p className="mt-1 text-sm text-slate-500">{t("These become COA ASSET accounts used for transactions (single source of truth, no separate account master).", "Ini akan menjadi akun COA ASSET yang dipakai transaksi (satu sumber data, tanpa master akun terpisah).")}</p></div>
+            <button type="button" onClick={() => setAccounts([...accounts, { id: uid(), name: "", type: "BANK", openingBalance: "", selected: true }])} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><IconPlus size={16} />{t("Add payment account", "Tambah akun pembayaran")}</button>
           </div>
           <div className="mt-4 space-y-3">
             {accounts.map((row) => (
               <div key={row.id} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[auto_1fr_160px_180px_auto] sm:items-center">
                 <input type="checkbox" checked={row.selected} onChange={() => toggleRow(accounts, row.id, setAccounts)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
-                <input value={row.name} onChange={(e) => updRow(accounts, row.id, { name: e.target.value }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" placeholder={t("Account name", "Nama akun")} />
+                <input value={row.name} onChange={(e) => updRow(accounts, row.id, { name: e.target.value }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" placeholder={t("Account name (e.g. BCA, Cash)", "Nama akun (mis. BCA, Cash)")} />
                 <select value={row.type} onChange={(e) => updRow(accounts, row.id, { type: e.target.value as any }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"><option value="BANK">Bank</option><option value="CASH">Cash</option><option value="E_WALLET">E-Wallet</option><option value="OTHER">Other</option></select>
                 <input value={row.openingBalance} onChange={(e) => updRow(accounts, row.id, { openingBalance: e.target.value }, setAccounts)} className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" placeholder={t("Opening balance", "Saldo awal")} inputMode="numeric" />
                 <button type="button" onClick={() => rmRow(accounts, row.id, setAccounts)} className="justify-self-start rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"><IconTrash size={15} /></button>

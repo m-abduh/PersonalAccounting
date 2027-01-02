@@ -9,7 +9,7 @@ export type BudgetRow = { id: string; name?: string; category: string; categoryI
 export type AssetRow = { id: string; name: string; category: string; value: number; currentValue: number; note?: string | null; status: string };
 export type LiabilityRow = { id: string; name: string; type: string; outstanding: number; balance: number; dueDate: string | null; status: string };
 export type CategoryRow = { id: string; name: string; kind: "INCOME" | "EXPENSE" | "TRANSFER" }; // legacy alias from COA
-export type ChartAccountRow = { id: string; code: string; name: string; type: "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE"; normalBalance: "DEBIT" | "CREDIT"; isActive: boolean };
+export type ChartAccountRow = { id: string; code: string; name: string; type: "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE"; normalBalance: "DEBIT" | "CREDIT"; isActive: boolean; isPaymentAccount?: boolean; accountKind?: string | null; currency?: string; openingBalance?: number };
 export type CashFlowPoint = { month: string; label: string; income: number; expense: number };
 export type BreakdownItem = { label: string; amount: number; color: string; value: number };
 

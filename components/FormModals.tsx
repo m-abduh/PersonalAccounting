@@ -177,6 +177,45 @@ export function CoaFormModal({ open, onClose, onSaved, account, existingCodes = 
   );
 }
 
+export function CategoryFormModal({ open, onClose, onSaved, defaultKind = "EXPENSE" }: BaseProps & { defaultKind?: "INCOME" | "EXPENSE" | "TRANSFER" }) {
+  const { refresh } = useAppData();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: "", kind: defaultKind as "INCOME" | "EXPENSE" | "TRANSFER" });
+  useEffect(() => { if (open) { setError(null); setForm({ name: "", kind: defaultKind }); } }, [open, defaultKind]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      setSaving(true); setError(null);
+      const name = form.name.trim();
+      if (!name) throw new Error("Category name is required");
+      await api.post("/categories", { name, kind: form.kind });
+      await refresh(); onSaved?.(); onClose();
+    } catch (err) { setError(err instanceof Error ? err.message : "Failed to save category"); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Add category" description="Create a category for grouping transactions/budgets.">
+      <form onSubmit={submit} className="space-y-4">
+        <ErrorText error={error} />
+        <Field label="Category name" required>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Food, Transport, Salary" required />
+        </Field>
+        <Field label="Type" required>
+          <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as any })}>
+            <option value="EXPENSE">Expense</option>
+            <option value="INCOME">Income</option>
+            <option value="TRANSFER">Transfer</option>
+          </Select>
+        </Field>
+        <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Add category" /></div>
+      </form>
+    </Modal>
+  );
+}
+
 export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
   const { refresh, data } = useAppData();
   const categories = (data?.categories ?? []).filter((c) => c.kind === "EXPENSE");
@@ -206,10 +245,11 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Uang makan mingguan, Ngopi, Belanja rumah" required />
         </Field>
         <Field label="Category (grouping)" required>
-          <Input value={form.categoryName} onChange={(e) => setForm({ ...form, categoryName: e.target.value })} placeholder="e.g. Food, Transport, Lifestyle" required list="budget-category-suggestions" />
-          <datalist id="budget-category-suggestions">
-            {categories.map((c) => <option key={c.id} value={c.name} />)}
-          </datalist>
+          <Select value={form.categoryName} onChange={(e) => setForm({ ...form, categoryName: e.target.value })} required>
+            <option value="">Select category</option>
+            {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          </Select>
+          {categories.length === 0 ? <p className="mt-1 text-xs text-slate-500">No expense categories yet. Add one from Budget overview.</p> : null}
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Period length" required>
@@ -225,7 +265,7 @@ export function BudgetFormModal({ open, onClose, onSaved }: BaseProps) {
           </Field>
           <Field label="Budget amount" required><Input type="number" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" required /></Field>
         </div>
-        <p className="text-xs text-slate-500">Category is used to group/calculate spending from transactions. Budget name is free (label). Example: name “Uang makan mingguan”, category “Food”, 7 days.</p>
+        <p className="text-xs text-slate-500">Category groups spending (spent is calculated from transactions in that category). Budget name is free. Example: name “Uang makan mingguan”, category “Food”, 7 days.</p>
         <div className="pt-2"><Footer onClose={onClose} saving={saving} submitLabel="Create budget" /></div>
       </form>
     </Modal>

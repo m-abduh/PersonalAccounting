@@ -8,7 +8,7 @@ import { formatCurrency } from "@/components/format";
 import { AIAdvisor } from "@/components/AIAdvisor";
 import { Card, CardHeader, TableWrap, Table, TableHead, TableBody, Th, Td, Badge, Button, ProgressBar, progressTone } from "@/components/ui";
 import { IconTargetArrow, IconReceipt2, IconPigMoney, IconCategory } from "@tabler/icons-react";
-import { BudgetFormModal } from "@/components/FormModals";
+import { BudgetFormModal, CategoryFormModal } from "@/components/FormModals";
 import { useLocale, format } from "@/lib/i18n";
 
 function periodLabel(unit?: string, value?: number, fallback?: string) {
@@ -22,6 +22,7 @@ function periodLabel(unit?: string, value?: number, fallback?: string) {
 export default function BudgetsPage() {
   const { m } = useLocale();
   const [open, setOpen] = useState(false);
+  const [openCategory, setOpenCategory] = useState(false);
   const { budgets } = useFinance();
   const rows = budgets.map((b: any) => {
     const budget = Number(b.budget ?? b.amount ?? 0);
@@ -108,8 +109,13 @@ export default function BudgetsPage() {
         </Card>
 
         <Card className="min-w-0 p-5">
-          <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{m.budgets.budgetOverview}</h2>
-          <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.budgets.overallUsage}</p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{m.budgets.budgetOverview}</h2>
+              <p className="mt-1 text-xs text-slate-500 md:text-sm">{m.budgets.overallUsage}</p>
+            </div>
+            <Button variant="secondary" className="shrink-0 px-3 py-2 text-sm" onClick={() => setOpenCategory(true)}>+ Add category</Button>
+          </div>
           <div className="mt-6">
             <div className="flex items-end justify-between gap-4">
               <p className="text-base font-semibold tracking-tight text-slate-900">{pct}%</p>
@@ -129,6 +135,7 @@ export default function BudgetsPage() {
         </Card>
       </section>
       <BudgetFormModal open={open} onClose={() => setOpen(false)} />
+      <CategoryFormModal open={openCategory} onClose={() => setOpenCategory(false)} defaultKind="EXPENSE" />
     </AppShell>
   );
 }
